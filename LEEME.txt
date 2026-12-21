@@ -1,0 +1,53 @@
+BINGO PWA 75 — PRIMERA BASE DEL PROYECTO
+=======================================
+
+QUÉ INCLUYE
+- Aplicación web instalable (PWA).
+- Acceso de administrador y jugadores mediante enlaces/QR.
+- Creación de sala con código.
+- Tablero de 75 bolitas, sorteo manual y automático cada 5 segundos.
+- Voz del número sorteado.
+- Historial y modalidades de juego.
+- Cartones B-I-N-G-O automáticos, de 1 a 6 por participante.
+- Resaltado automático de números sorteados.
+- Solicitud de BINGO y validación del administrador.
+- Realtime Database para sincronización.
+
+IMPORTANTE
+Este es el primer paquete de desarrollo, no una plataforma publicada ni lista para un evento real.
+Para que varios teléfonos se sincronicen se necesita configurar un proyecto Firebase y desplegarlo por HTTPS.
+El QR se genera con la URL pública una vez alojado el proyecto.
+El QR de administrador abre la sala, pero la autorización actual depende de la sesión anónima del dispositivo que creó la sala.
+Por eso, el QR de administrador NO transfiere permisos a otro teléfono. Para transferir el control de forma segura se debe agregar un flujo de emparejamiento/Cloud Functions antes de producción.
+
+CONFIGURACIÓN FIREBASE
+1. Crear un proyecto en https://console.firebase.google.com/
+2. Agregar una aplicación web y copiar la configuración.
+3. Pegar los valores en firebase-config.js.
+4. En Authentication > Sign-in method, activar Anonymous.
+5. Crear Realtime Database.
+6. Copiar database.rules.json en la pestaña Rules y publicar.
+7. Publicar todos los archivos en Firebase Hosting (o hosting HTTPS compatible).
+
+PUBLICACIÓN CON FIREBASE HOSTING
+- Instalar Node.js y Firebase CLI.
+- En esta carpeta ejecutar: npm install -g firebase-tools
+- Ejecutar: firebase login
+- Ejecutar: firebase init hosting
+- Elegir el proyecto creado y usar esta carpeta como public directory.
+- Configurar como Single Page App: No.
+- Ejecutar: firebase deploy
+
+PRUEBAS
+- Abre la URL publicada en el computador.
+- Crea una sala.
+- Escanea el QR de jugadores con otro teléfono.
+- Ingresa nombre y cantidad de cartones.
+- Sortea desde el administrador y comprueba la sincronización.
+- Prueba el reclamo y validación de BINGO.
+
+NOTAS TÉCNICAS
+- Se requiere conexión a internet durante el juego para sincronización.
+- El service worker guarda la estructura estática para facilitar la apertura; no permite continuar un sorteo sincronizado sin internet.
+- La regla de lectura permite que usuarios autenticados lean la sala para mostrar el sorteo y el listado de participantes. Para una operación comercial/masiva conviene revisar privacidad y añadir Cloud Functions, límites por sala y validación del servidor.
+- El icono incluido es SVG. Para máxima compatibilidad con ciertos instaladores iOS/Android, se recomienda añadir PNG de 192x192 y 512x512 antes de producción.

@@ -1,0 +1,22 @@
+{
+  "rules": {
+    "rooms": {
+      "$room": {
+        ".read": "auth != null",
+        ".write": "auth != null && !data.exists() && newData.child('meta/adminUid').val() === auth.uid",
+        "meta": {
+          ".write": "auth != null && data.child('adminUid').val() === auth.uid",
+          ".validate": "newData.hasChildren(['adminUid','createdAt','status'])"
+        },
+        "state": {
+          ".write": "auth != null && root.child('rooms').child($room).child('meta').child('adminUid').val() === auth.uid"
+        },
+        "players": {
+          "$uid": {
+            ".write": "auth != null && (auth.uid === $uid || root.child('rooms').child($room).child('meta').child('adminUid').val() === auth.uid)"
+          }
+        }
+      }
+    }
+  }
+}
