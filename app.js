@@ -8,7 +8,7 @@ const letters = ["B","I","N","G","O"];
 const params = new URLSearchParams(location.search);
 const role = params.get("role"), roomFromUrl = (params.get("room")||"").toUpperCase();
 const configured = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("REEMPLAZAR") && firebaseConfig.databaseURL && !firebaseConfig.databaseURL.includes("REEMPLAZAR");
-let app, auth, db, uid, currentRoom, isAdmin=false, state={}, players={}, autoTimer=null, voiceOn=true, cardsForPlayer=[];
+let app, auth, db, uid, currentRoom, isAdmin=false, state={}, players={}, autoTimer=null, voiceOn=true, cardsForPlayer=[], adminRequests={};
 const statusHome = msg => { $("homeStatus").textContent=msg; $("homeStatus").classList.remove("hidden"); };
 const roomRef = (room, path="") => ref(db, `rooms/${room}${path ? "/"+path : ""}`);
 const safeRoom = s => s.replace(/[^A-Z0-9]/g,"").slice(0,8);
@@ -42,6 +42,40 @@ function renderAdmin(){
   for(let n=1;n<=75;n++)$(`ball-${n}`)?.classList.toggle("called",called.includes(n));
   $("playerCount").textContent=Object.keys(players).length;
   renderClaims();
+  renderParticipantAssignments();
+}
+function renderParticipantAssignments(){
+  const list=$("participantAssignments");
+  const entries=Object.entries(players);
+  if(!entries.length){list.innerHTML='<p class="muted">Esperando participantes…</p>';return;}
+  list.innerHTML="";
+  entries.forEach(([id,p])=>{
+    const row=document.createElement("div");row.className="item";
+    const left=document.createElement("div");
+    const count=(p.cards||[]).length;
+    left.innerHTML=`<b>${escapeHtml(p.name||"Jugador")}</b><div class="muted">${count?count+" cartón(es) asignado(s)":"Pendiente de asignación"}</div>`;
+    const right=document.createElement("div");right.className="actions";
+    const select=document.createElement("select");select.setAttribute("aria-label",`Cantidad de cartones para ${p.name||"jugador"}`);select.style.maxWidth="110px";select.style.background="#071426";select.style.color="white";select.style.padding="9px";select.style.borderRadius="9px";select.style.border="1px solid #29415f";
+    for(let n=1;n<=10;n++){const opt=document.createElement("option");opt.value=String(n);opt.textContent=`${n} cartón${n>1?"es":""}`;select.append(opt);}
+    select.value=String(Math.max(1,Math.min(10,count||1)));
+    const assign=document.createElement("button");assign.className="primary";assign.textContent=count?"Actualizar":"Asignar";
+    assign.onclick=async()=>{assign.disabled=true;assign.textContent="Guardando…";try{const qty=Number(select.value);const cards=Array.from({length:qty},randomCard);await update(roomRef(currentRoom,`players/${id}`),{cards,assignedAt:Date.now()});}catch(e){alert("No se pudieron asignar los cartones: "+e.message);}finally{assign.disabled=false;assign.textContent=count?"Actualizar":"Asignar";}};
+    right.append(select,assign);row.append(left,right);list.append(row);
+  });
+}
+function renderAdminRequests(){
+  const list=$("adminRequests");if(!list)return;
+  const entries=Object.entries(adminRequests||{});
+  if(!entries.length){list.innerHTML="";return;}
+  list.innerHTML='<h3>Solicitudes para administrar desde otro dispositivo</h3>';
+  entries.forEach(([requestUid,req])=>{
+    const row=document.createElement("div");row.className="item";
+    const label=document.createElement("div");label.innerHTML=`<b>Nuevo dispositivo</b><div class="muted">Solicitud recibida ${new Date(req.createdAt||Date.now()).toLocaleString()}</div>`;
+    const actions=document.createElement("div");actions.className="actions";
+    const approve=document.createElement("button");approve.className="primary";approve.textContent="Autorizar";approve.onclick=async()=>{approve.disabled=true;try{await set(roomRef(currentRoom,`meta/admins/${requestUid}`),true);await set(roomRef(currentRoom,`meta/adminRequests/${requestUid}`),null);}catch(e){alert("No se pudo autorizar: "+e.message);}finally{approve.disabled=false;}};
+    const reject=document.createElement("button");reject.className="danger";reject.textContent="Rechazar";reject.onclick=()=>set(roomRef(currentRoom,`meta/adminRequests/${requestUid}`),null);
+    actions.append(approve,reject);row.append(label,actions);list.append(row);
+  });
 }
 function renderClaims(){
   const list=$("claims"), entries=[];
@@ -73,12 +107,22 @@ async function createRoom(){
   await openAdmin();
 }
 async function openAdmin(){
-  isAdmin=true;show("admin");$("adminRoomLabel").textContent=currentRoom;
-  drawBoard();
+  isAdmin=true;show("admin");$("adminRoomLabel").textContent=currentRoom;drawBoard();
   const snap=await get(roomRef(currentRoom,"meta"));
   if(!snap.exists())throw new Error("La sala no existe.");
-  if(snap.val().adminUid!==uid){$("connection").textContent="Acceso no autorizado en este dispositivo";$("draw").disabled=true;return;}
-  $("connection").textContent="Conectado";
+  const meta=snap.val()||{};
+  const authorized=meta.adminUid===uid||meta.admins?.[uid]===true;
+  if(!authorized){
+    $("connection").textContent="Autorización pendiente";
+    $("adminAccessNotice").classList.remove("hidden");
+    $("adminAccessNotice").textContent="Este dispositivo aún no tiene permiso. Envía una solicitud y pide al administrador principal que la autorice desde su panel.";
+    const requestButton=document.createElement("button");requestButton.className="primary";requestButton.textContent="Solicitar permiso de administrador";
+    requestButton.onclick=async()=>{requestButton.disabled=true;requestButton.textContent="Solicitud enviada";await set(roomRef(currentRoom,`meta/adminRequests/${uid}`),{createdAt:Date.now()});};
+    $("adminAccessNotice").append(document.createElement("br"),requestButton);
+    onValue(roomRef(currentRoom,`meta/admins/${uid}`),s=>{if(s.val()===true)location.reload();});
+    return;
+  }
+  $("adminAccessNotice").classList.add("hidden");$("connection").textContent="Conectado";
   const origin=location.href.split("?")[0];
   const playerUrl=`${origin}?role=player&room=${currentRoom}`;
   const adminUrl=`${origin}?role=admin&room=${currentRoom}`;
@@ -86,6 +130,7 @@ async function openAdmin(){
   qr($("playerQR"),playerUrl);qr($("adminQR"),adminUrl);
   onValue(roomRef(currentRoom,"state"),snap=>{state=snap.val()||{called:[]};renderAdmin();});
   onValue(roomRef(currentRoom,"players"),snap=>{players=snap.val()||{};renderAdmin();});
+  onValue(roomRef(currentRoom,"meta/adminRequests"),snap=>{adminRequests=snap.val()||{};renderAdminRequests();});
   $("draw").onclick=drawOne;
   $("auto").onclick=()=>{if(autoTimer){clearInterval(autoTimer);autoTimer=null;$("auto").textContent="▶ Automático";}else{drawOne();autoTimer=setInterval(drawOne,5000);$("auto").textContent="⏸ Pausar automático";}};
   $("voice").onclick=()=>{voiceOn=!voiceOn;$("voice").textContent=voiceOn?"🔊 Voz activada":"🔇 Voz desactivada";};
@@ -117,6 +162,8 @@ function patternWon(card,called,mode){
 }
 function renderPlayer(){
   const called=state.called||[];
+  const assignment=$("assignmentStatus");
+  if(!cardsForPlayer.length){assignment.textContent="Estás en la sala. Espera que el administrador te asigne tus cartones.";assignment.classList.remove("hidden");}else{assignment.textContent=`¡Listo! Tienes ${cardsForPlayer.length} cartón(es) asignado(s).`;assignment.classList.remove("hidden");assignment.classList.remove("warn");assignment.classList.add("ok");}
   $("playerLast").textContent=ballLabel(called.at(-1));
   $("playerCountCalled").textContent=`${called.length} / 75`;
   $("playerMode").textContent=state.mode||"Bingo";
@@ -150,14 +197,18 @@ async function joinAsPlayer(){
   if(!currentRoom){statusHome("Escribe el código de la sala.");return;}
   const snap=await get(roomRef(currentRoom,"meta"));if(!snap.exists()){statusHome("No encontramos esa sala. Revisa el código.");return;}
   isAdmin=false;history.replaceState({}, "", `?role=player&room=${currentRoom}`);show("player");$("playerRoomLabel").textContent=currentRoom;
+  const existing=await get(roomRef(currentRoom,`players/${uid}`));
+  if(existing.exists())$("playerName").value=existing.val().name||"";
   $("getCards").onclick=async()=>{
     const name=$("playerName").value.trim();if(!name){$("playerMessage").textContent="Escribe tu nombre para continuar.";$("playerMessage").classList.remove("hidden");return;}
-    const qty=Number($("cardQty").value);cardsForPlayer=Array.from({length:qty},randomCard);
-    await set(roomRef(currentRoom,`players/${uid}`),{name,cards:cardsForPlayer,claims:[],joinedAt:Date.now()});
+    const previous=(await get(roomRef(currentRoom,`players/${uid}`))).val()||{};
+    const playerRecord={...previous,name,claims:previous.claims||[],joinedAt:previous.joinedAt||Date.now()};
+    if(!previous.cards)delete playerRecord.cards;
+    await set(roomRef(currentRoom,`players/${uid}`),playerRecord);
     $("playerGame").classList.remove("hidden");$("playerStatus").textContent="Conectado";
     onValue(roomRef(currentRoom,"state"),s=>{state=s.val()||{called:[]};renderPlayer();});
-    onValue(roomRef(currentRoom,`players/${uid}`),s=>{const p=s.val();if(p?.cards){cardsForPlayer=p.cards;renderPlayer();}});
-    renderPlayer();$("getCards").disabled=true;$("getCards").textContent="Cartones asignados";
+    onValue(roomRef(currentRoom,`players/${uid}`),s=>{const p=s.val();if(p){cardsForPlayer=p.cards||[];renderPlayer();}});
+    cardsForPlayer=previous.cards||[];renderPlayer();$("getCards").disabled=true;$("getCards").textContent="Ya estás en la sala";
   };
 }
 async function boot(){

@@ -51,3 +51,15 @@ NOTAS TÉCNICAS
 - El service worker guarda la estructura estática para facilitar la apertura; no permite continuar un sorteo sincronizado sin internet.
 - La regla de lectura permite que usuarios autenticados lean la sala para mostrar el sorteo y el listado de participantes. Para una operación comercial/masiva conviene revisar privacidad y añadir Cloud Functions, límites por sala y validación del servidor.
 - El icono incluido es SVG. Para máxima compatibilidad con ciertos instaladores iOS/Android, se recomienda añadir PNG de 192x192 y 512x512 antes de producción.
+
+
+ACTUALIZACIÓN: ADMINISTRADORES VINCULADOS Y ASIGNACIÓN DE CARTONES
+
+- El jugador ingresa su nombre y queda en la lista de participantes.
+- El administrador elige de 1 a 10 cartones para cada participante y pulsa Asignar.
+- El jugador recibe sus cartones en tiempo real. El administrador puede cambiar la cantidad con Actualizar.
+- El QR de administrador permite solicitar acceso desde otro dispositivo. El administrador principal debe autorizar la solicitud desde su panel.
+
+IMPORTANTE: después de subir esta versión, reemplaza las reglas de Realtime Database por el contenido completo de database.rules.json y pulsa Publicar. Las reglas permiten que el UID creador autorice dispositivos administradores adicionales. Los administradores vinculados pueden controlar el sorteo y asignar cartones, pero sólo el creador puede autorizar nuevos administradores.
+
+Esta versión es para pruebas controladas. Antes de usarla con público o premios, se recomienda implementar validación de cartones en servidor (Cloud Functions), límites antiabuso y controles adicionales de identidad y privacidad.
