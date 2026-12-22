@@ -113,15 +113,14 @@ async function openAdmin(){
   const snap=await get(roomRef(currentRoom,"meta"));
   if(!snap.exists())throw new Error("La sala no existe.");
   const meta=snap.val()||{};
-  const authorized=auth.currentUser?.email?.toLowerCase()===ADMIN_EMAIL && (meta.adminUid===uid||meta.admins?.[uid]===true);
+  // El acceso se valida por la cuenta de Firebase, no por el UID del dispositivo.
+  // Así la misma cuenta administradora puede abrir la sala desde varios equipos.
+  const authorized=auth.currentUser?.email?.toLowerCase()===ADMIN_EMAIL;
   if(!authorized){
-    $("connection").textContent="Autorización pendiente";
-    $("adminAccessNotice").classList.remove("hidden");
-    $("adminAccessNotice").textContent="Este dispositivo aún no tiene permiso. Envía una solicitud y pide al administrador principal que la autorice desde su panel.";
-    const requestButton=document.createElement("button");requestButton.className="primary";requestButton.textContent="Solicitar permiso de administrador";
-    requestButton.onclick=async()=>{requestButton.disabled=true;requestButton.textContent="Solicitud enviada";await set(roomRef(currentRoom,`meta/adminRequests/${uid}`),{createdAt:Date.now()});};
-    $("adminAccessNotice").append(document.createElement("br"),requestButton);
-    onValue(roomRef(currentRoom,`meta/admins/${uid}`),s=>{if(s.val()===true)location.reload();});
+    show("home");
+    const msg=$("loginStatus");
+    msg.classList.remove("hidden");
+    msg.textContent="Esta sala solo puede administrarse con la cuenta autorizada.";
     return;
   }
   $("adminAccessNotice").classList.add("hidden");$("connection").textContent="Conectado";
