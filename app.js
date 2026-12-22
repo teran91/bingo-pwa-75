@@ -384,16 +384,26 @@ async function joinAsPlayer(){
   const existing=await get(roomRef(currentRoom,`players/${uid}`));
   if(existing.exists())$("playerName").value=existing.val().name||"";
   $("getCards").onclick=async()=>{
-    const name=$("playerName").value.trim();if(!name){$("playerMessage").textContent="Escribe tu nombre para continuar.";$("playerMessage").classList.remove("hidden");return;}
-    const previous=(await get(roomRef(currentRoom,`players/${uid}`))).val()||{};
-    const playerRecord={...previous,name,claims:previous.claims||[],joinedAt:previous.joinedAt||Date.now()};
-    if(!previous.cards)delete playerRecord.cards;
-    await set(roomRef(currentRoom,`players/${uid}`),playerRecord);
-    startPlayerPresence();
-    $("playerGame").classList.remove("hidden");$("playerStatus").textContent="Conectado";
-    onValue(roomRef(currentRoom,"state"),s=>{state=s.val()||{called:[]};renderPlayer();});
-    onValue(roomRef(currentRoom,`players/${uid}`),s=>{const p=s.val();if(p){cardsForPlayer=p.cards||[];playerClaims=p.claims||[];renderPlayer();}});
-    cardsForPlayer=previous.cards||[];playerClaims=previous.claims||[];renderPlayer();$("getCards").disabled=true;$("getCards").textContent="Ya estás en la sala";
+    const name=$("playerName").value.trim();
+    if(!name){$("playerMessage").textContent="Escribe tu nombre para continuar.";$("playerMessage").classList.remove("hidden");return;}
+    const button=$("getCards"),message=$("playerMessage");
+    button.disabled=true;button.textContent="Ingresando…";
+    try{
+      const previous=(await get(roomRef(currentRoom,`players/${uid}`))).val()||{};
+      const playerRecord={...previous,name,claims:previous.claims||[],joinedAt:previous.joinedAt||Date.now()};
+      if(!previous.cards)delete playerRecord.cards;
+      await set(roomRef(currentRoom,`players/${uid}`),playerRecord);
+      startPlayerPresence();
+      $("playerGame").classList.remove("hidden");$("playerStatus").textContent="Conectado";
+      onValue(roomRef(currentRoom,"state"),s=>{state=s.val()||{called:[]};renderPlayer();});
+      onValue(roomRef(currentRoom,`players/${uid}`),s=>{const p=s.val();if(p){cardsForPlayer=p.cards||[];playerClaims=p.claims||[];renderPlayer();}});
+      cardsForPlayer=previous.cards||[];playerClaims=previous.claims||[];renderPlayer();button.textContent="Ya estás en la sala";
+    }catch(error){
+      console.error("Error al ingresar a la sala:",error);
+      message.classList.remove("hidden","ok");message.classList.add("warn");
+      message.textContent=error.code==="PERMISSION_DENIED"?"Firebase bloqueó el ingreso del jugador (PERMISSION_DENIED).":(error.message||"No se pudo ingresar a la sala.");
+      button.disabled=false;button.textContent="Ingresar a la sala";
+    }
   };
 }
 async function adminLogin(){
