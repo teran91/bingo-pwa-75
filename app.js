@@ -10,6 +10,7 @@ const params = new URLSearchParams(location.search);
 const role = params.get("role"), roomFromUrl = (params.get("room")||"").toUpperCase();
 const configured = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("REEMPLAZAR") && firebaseConfig.databaseURL && !firebaseConfig.databaseURL.includes("REEMPLAZAR");
 let app, auth, db, uid, currentRoom, isAdmin=false, state={}, players={}, autoTimer=null, voiceOn=true, cardsForPlayer=[], playerClaims=[], adminRequests={};
+let rouletteNames=[], rouletteAngle=0, rouletteBusy=false;
 const claimLocks = new Set();
 const statusHome = msg => { $("homeStatus").textContent=msg; $("homeStatus").classList.remove("hidden"); };
 const roomRef = (room, path="") => ref(db, `rooms/${room}${path ? "/"+path : ""}`);
@@ -203,15 +204,21 @@ async function openAdmin(){
   onValue(roomRef(currentRoom,"players"),snap=>{players=snap.val()||{};renderAdmin();});
   onValue(roomRef(currentRoom,"meta/adminRequests"),snap=>{adminRequests=snap.val()||{};renderAdminRequests();});
   $("draw").onclick=drawOne;
-  $("auto").onclick=()=>{if(autoTimer){clearInterval(autoTimer);autoTimer=null;$("auto").textContent="▶ Automático";}else{drawOne();autoTimer=setInterval(drawOne,5000);$("auto").textContent="⏸ Pausar automático";}};
-  $("voice").onclick=()=>{voiceOn=!voiceOn;$("voice").textContent=voiceOn?"🔊 Voz activada":"🔇 Voz desactivada";};
+  $("auto").onclick=toggleAuto;
+  $("voice").onclick=toggleVoice;
+  $("celebrate").onclick=triggerCelebration;
+  $("rouletteOpen").onclick=openRoulette;
+  $("rouletteClose").onclick=closeRoulette;
+  $("rouletteAdd").onclick=addRouletteName;
+  $("rouletteName").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();addRouletteName();}};
+  $("rouletteSpin").onclick=spinRoulette;
+  $("rouletteClear").onclick=()=>{if(rouletteBusy)return;rouletteNames=[];renderRoulette();};
   $("mode").value=state.mode||"Cartón Lleno (Bingo)";
   $("mode").onchange=()=>update(roomRef(currentRoom,"state"),{mode:$("mode").value,updatedAt:Date.now()});
   $("exportWinners").onclick=exportWinners;
   $("reset").onclick=async()=>{
     if(!confirm("¿Finalizar esta partida, guardar sus resultados e iniciar un nuevo juego?"))return;
-    if(autoTimer){clearInterval(autoTimer);autoTimer=null;}
-    $("auto").textContent="▶ Automático";
+    stopAuto();
     const gameNumber=Number(state.game||1);
     const allWinners=Array.isArray(state.winners)?state.winners:[];
     const gameWinners=allWinners.filter(w=>Number(w.game||1)===gameNumber);
@@ -223,6 +230,17 @@ async function openAdmin(){
     await update(roomRef(currentRoom,"state"),{called:[],history:[],game:gameNumber+1,updatedAt:Date.now()});
   };
 }
+function stopAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null;}const btn=$("auto");if(btn)btn.textContent="▶ Automático";}
+function toggleAuto(){if(!isAdmin||!currentRoom)return;if(autoTimer){stopAuto();return;}drawOne();if((state.called||[]).length<75){autoTimer=setInterval(()=>{if((state.called||[]).length>=75){stopAuto();return;}drawOne();},5000);$("auto").textContent="⏸ Pausar automático";}}
+function toggleVoice(){voiceOn=!voiceOn;$("voice").textContent=voiceOn?"🔊 Voz activada":"🔇 Voz desactivada";}
+async function triggerCelebration(){if(!isAdmin||!currentRoom)return;stopAuto();await update(roomRef(currentRoom,"state"),{celebration:{id:crypto.randomUUID(),type:"bingo",game:Number(state.game||1),at:Date.now()}});}
+function openRoulette(){if(!isAdmin)return;stopAuto();$("rouletteModal").classList.add("open");renderRoulette();}
+function closeRoulette(){$("rouletteModal").classList.remove("open");}
+function renderRoulette(){const list=$("rouletteParticipants");list.innerHTML="";rouletteNames.forEach((name,i)=>{const row=document.createElement("div");row.className="item";const label=document.createElement("span");label.textContent=name;const del=document.createElement("button");del.className="danger";del.textContent="×";del.disabled=rouletteBusy;del.onclick=()=>{rouletteNames.splice(i,1);renderRoulette();};row.append(label,del);list.append(row);});$("rouletteSpin").disabled=rouletteBusy||rouletteNames.length<2;drawRouletteWheel();}
+function drawRouletteWheel(){const canvas=$("rouletteWheel");if(!canvas)return;const ctx=canvas.getContext("2d"),cx=canvas.width/2,cy=canvas.height/2,r=cx-5;ctx.clearRect(0,0,canvas.width,canvas.height);if(!rouletteNames.length){ctx.fillStyle="#1e293b";ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.font="bold 18px system-ui";ctx.textAlign="center";ctx.fillText("Agrega participantes",cx,cy);return;}const colors=["#2563eb","#e11d48","#16a34a","#d97706","#7c3aed","#0891b2","#db2777","#65a30d"];const arc=Math.PI*2/rouletteNames.length;rouletteNames.forEach((name,i)=>{const start=-Math.PI/2+i*arc,end=start+arc;ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,start,end);ctx.closePath();ctx.fillStyle=colors[i%colors.length];ctx.fill();ctx.strokeStyle="#ffffffaa";ctx.lineWidth=2;ctx.stroke();ctx.save();ctx.translate(cx,cy);ctx.rotate(start+arc/2);ctx.textAlign="right";ctx.fillStyle="#fff";ctx.font="bold 15px system-ui";ctx.fillText(name.length>15?name.slice(0,14)+"…":name,r-14,5);ctx.restore();});ctx.beginPath();ctx.arc(cx,cy,22,0,Math.PI*2);ctx.fillStyle="#facc15";ctx.fill();ctx.strokeStyle="#0f172a";ctx.lineWidth=3;ctx.stroke();}
+function addRouletteName(){const input=$("rouletteName"),name=input.value.trim();if(!name||rouletteBusy)return;rouletteNames.push(name);input.value="";$("rouletteResult").classList.add("hidden");renderRoulette();input.focus();}
+function spinRoulette(){if(rouletteBusy||rouletteNames.length<2)return;rouletteBusy=true;const winnerIndex=Math.floor(Math.random()*rouletteNames.length);const arc=Math.PI*2/rouletteNames.length,center=-Math.PI/2+(winnerIndex+.5)*arc;const finalRotation=(Math.PI*2*5)-center-Math.PI/2;const canvas=$("rouletteWheel");canvas.style.transition="transform 4.5s cubic-bezier(.12,.78,.12,1)";canvas.style.transform="rotate("+finalRotation+"rad)";$("rouletteSpin").disabled=true;setTimeout(async()=>{const winner=rouletteNames[winnerIndex];rouletteBusy=false;$("rouletteResult").textContent="🏆 ¡Ganador: "+winner+"!";$("rouletteResult").classList.remove("hidden");try{await update(roomRef(currentRoom,"state"),{roulette:{id:crypto.randomUUID(),winner,game:Number(state.game||1),at:Date.now()}});}catch(e){alert("No se pudo mostrar el resultado en la TV: "+e.message);}renderRoulette();},4600);}
+document.addEventListener("keydown",e=>{if(!isAdmin||$("admin").classList.contains("hidden"))return;const tag=(e.target.tagName||"").toLowerCase();if(["input","textarea","select"].includes(tag)||e.ctrlKey||e.altKey||e.metaKey)return;const key=e.key.toLowerCase();if(e.code==="Space"){e.preventDefault();if(!$("rouletteModal").classList.contains("open"))drawOne();}else if(key==="a"){e.preventDefault();toggleAuto();}else if(key==="m"){e.preventDefault();toggleVoice();}else if(key==="b"){e.preventDefault();triggerCelebration();}else if(key==="r"){e.preventDefault();openRoulette();}else if(key==="n"){e.preventDefault();stopAuto();$("reset").click();}else if(key==="escape"){closeRoulette();}});
 async function drawOne(){
   if(!isAdmin||!currentRoom)return;
   const current=[...(state.called||[])];const left=Array.from({length:75},(_,i)=>i+1).filter(n=>!current.includes(n));
@@ -364,7 +382,7 @@ async function boot(){
 }
 $("adminLogin").addEventListener("click",adminLogin);
 $("adminPassword").addEventListener("keydown",e=>{if(e.key==="Enter")adminLogin();});
-$("adminLogout").addEventListener("click",async()=>{if(autoTimer){clearInterval(autoTimer);autoTimer=null;}await signOut(auth);history.replaceState({},"",location.pathname);show("home");});
+$("adminLogout").addEventListener("click",async()=>{stopAuto();await signOut(auth);history.replaceState({},"",location.pathname);show("home");});
 $("createRoom").addEventListener("click",async()=>{
   if(!auth.currentUser||auth.currentUser.email?.toLowerCase()!==ADMIN_EMAIL){const m=$("loginStatus");m.classList.remove("hidden");m.textContent="Primero inicia sesión en Acceso de administración.";$("adminEmail").focus();return;}
   try{await createRoom();}catch(e){statusHome(e.message);}
