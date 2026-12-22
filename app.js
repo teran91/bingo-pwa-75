@@ -150,16 +150,44 @@ function renderGameResults(){
   if(!results.length){list.innerHTML='<p class="muted">Todavía no hay partidas finalizadas.</p>';return;}
   list.innerHTML="";
   [...results].reverse().forEach(result=>{
-    const card=document.createElement("div");card.className="item";
+    const card=document.createElement("div");
+    card.className="item";
+    card.style.display="block";
     const winners=Array.isArray(result.winners)?result.winners:[];
     const heading=document.createElement("div");
     heading.innerHTML=`<b>Partida #${Number(result.game||1)}</b><div class="muted">${Number(result.playerCount||0)} participante(s) · ${Number(result.calledCount||0)} bolitas sorteadas · ${new Date(result.finishedAt||Date.now()).toLocaleString()}</div>`;
-    card.append(heading);
+    const toggle=document.createElement("button");
+    toggle.className="blue";
+    toggle.style.marginTop="10px";
+    toggle.textContent="Ver detalle";
     const details=document.createElement("div");
+    details.className="hidden";
+    details.style.cssText="margin-top:12px;padding:12px;background:#10233d;border:1px solid var(--line);border-radius:10px";
+    const winnerTitle=document.createElement("b");
+    winnerTitle.textContent="🏆 Ganadores confirmados";
+    details.append(winnerTitle);
     if(winners.length){
-      details.innerHTML=winners.map(w=>`<div class="muted">🏆 ${escapeHtml(w.mode||"Premio")}: <b>${escapeHtml(w.playerName||"Jugador")}</b></div>`).join("");
-    }else details.innerHTML='<div class="muted">Sin ganadores confirmados.</div>';
-    card.append(details);list.append(card);
+      winners.forEach(w=>{
+        const row=document.createElement("div");
+        row.className="muted";
+        row.style.marginTop="7px";
+        row.textContent=`🏆 ${w.mode||"Premio"} · ${w.playerName||"Jugador"} · Cartón ${w.cardId||"—"}`;
+        details.append(row);
+      });
+    }else{
+      const empty=document.createElement("div");
+      empty.className="muted";
+      empty.style.marginTop="7px";
+      empty.textContent="Esta partida no registró ganadores confirmados.";
+      details.append(empty);
+    }
+    toggle.addEventListener("click",()=>{
+      const opening=details.classList.contains("hidden");
+      details.classList.toggle("hidden",!opening);
+      toggle.textContent=opening?"Ocultar detalle":"Ver detalle";
+    });
+    card.append(heading,toggle,details);
+    list.append(card);
   });
 }
 async function reviewClaim(playerId,index,status){
