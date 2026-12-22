@@ -99,6 +99,25 @@ function renderClaims(){
   });
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));}
+function exportWinners(){
+  const winners=Array.isArray(state.winners)?state.winners:Object.values(state.winners||{});
+  if(!winners.length){alert("Todavía no hay ganadores para exportar.");return;}
+  const headers=["Jugador","Cartón","Modalidad","Número de juego","Fecha de confirmación"];
+  const rows=[headers,...winners.map(w=>[
+    w.playerName||"Jugador",
+    w.cardId||"",
+    w.mode||"",
+    Number(w.game||1),
+    w.confirmedAt?new Date(w.confirmedAt).toLocaleString("es-CL"):""
+  ])];
+  const csv="\\uFEFF"+rows.map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(";")).join("\\r\\n");
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+  link.href=url;
+  link.download="historial-ganadores-"+(currentRoom||"bingo")+"-"+new Date().toISOString().slice(0,10)+".csv";
+  document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+}
 function renderWinners(){
   const list=$("winners");
   if(!list)return;
@@ -167,7 +186,7 @@ async function openAdmin(){
   $("voice").onclick=()=>{voiceOn=!voiceOn;$("voice").textContent=voiceOn?"🔊 Voz activada":"🔇 Voz desactivada";};
   $("mode").value=state.mode||"Cartón Lleno (Bingo)";
   $("mode").onchange=()=>update(roomRef(currentRoom,"state"),{mode:$("mode").value,updatedAt:Date.now()});
-  $("reset").onclick=async()=>{if(!confirm("¿Iniciar un nuevo juego y borrar las bolitas sorteadas?"))return;if(autoTimer){clearInterval(autoTimer);autoTimer=null;}$("auto").textContent="▶ Automático";await update(roomRef(currentRoom,"state"),{called:[],history:[],game:(state.game||1)+1,updatedAt:Date.now()});};
+  $("exportWinners").onclick=exportWinners;\n  $("reset").onclick=async()=>{if(!confirm("¿Iniciar un nuevo juego y borrar las bolitas sorteadas?"))return;if(autoTimer){clearInterval(autoTimer);autoTimer=null;}$("auto").textContent="▶ Automático";await update(roomRef(currentRoom,"state"),{called:[],history:[],game:(state.game||1)+1,updatedAt:Date.now()});};
 }
 async function drawOne(){
   if(!isAdmin||!currentRoom)return;
