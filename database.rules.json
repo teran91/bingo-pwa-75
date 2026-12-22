@@ -36,6 +36,14 @@
               }
             }
           }
+        },
+        "presence": {
+          ".read": "auth != null && (auth.token.email === 'teran91_2000@hotmail.com' || root.child('rooms').child($room).child('meta').child('adminUid').val() === auth.uid || root.child('rooms').child($room).child('meta').child('admins').child(auth.uid).val() === true)",
+          "$uid": {
+            "$connectionId": {
+              ".write": "auth != null && auth.uid === $uid"
+            }
+          }
         }
       }
     }
