@@ -400,7 +400,7 @@ async function boot(){
         }else show("home");
       }else{
         if(role==="admin"){location.replace(`./admin.html${location.search}`);return;}
-        if(role==="player"&&roomFromUrl){
+        if(roomFromUrl && role!=="admin"){
           if(!user){await signInAnonymously(auth);return;}
           await joinAsPlayer();
         }else show("home");
