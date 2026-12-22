@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signInAnonymously, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getDatabase, ref, get, set, update, onValue, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+import { getDatabase, ref, get, set, update, onValue, onDisconnect, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 import { firebaseConfig } from "./firebase-config.js";
 
 const $ = id => document.getElementById(id);
@@ -10,7 +10,7 @@ const params = new URLSearchParams(location.search);
 const role = params.get("role"), roomFromUrl = (params.get("room")||"").toUpperCase();
 const isAdminPage = location.pathname.toLowerCase().endsWith("admin.html");
 const configured = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("REEMPLAZAR") && firebaseConfig.databaseURL && !firebaseConfig.databaseURL.includes("REEMPLAZAR");
-let app, auth, db, uid, currentRoom, isAdmin=false, state={}, players={}, autoTimer=null, voiceOn=true, cardsForPlayer=[], playerClaims=[], adminRequests={};
+let app, auth, db, uid, currentRoom, isAdmin=false, state={}, players={}, presence={}, autoTimer=null, voiceOn=true, cardsForPlayer=[], playerClaims=[], adminRequests={}, presenceListener=null;
 let rouletteNames=[], rouletteAngle=0, rouletteBusy=false;
 const claimLocks = new Set();
 const statusHome = msg => { $("homeStatus").textContent=msg; $("homeStatus").classList.remove("hidden"); };
@@ -46,8 +46,10 @@ function renderAdmin(){
   for(let n=1;n<=75;n++)$(`ball-${n}`)?.classList.toggle("called",called.includes(n));
   const participantTotal=Object.keys(players).length;
   const cardTotal=Object.values(players).reduce((sum,p)=>sum+(Array.isArray(p.cards)?p.cards.length:0),0);
+  const onlineTotal=Object.values(presence).filter(connections=>connections&&Object.values(connections).some(connection=>connection&&connection.online===true)).length;
   $("playerCount").textContent=participantTotal;
   if($("liveParticipants"))$("liveParticipants").textContent=participantTotal;
+  if($("liveOnline"))$("liveOnline").textContent=onlineTotal;
   if($("liveCards"))$("liveCards").textContent=cardTotal;
   if($("liveCalled"))$("liveCalled").textContent=`${called.length} / 75`;
   if($("liveRemaining"))$("liveRemaining").textContent=75-called.length;
@@ -231,6 +233,7 @@ async function openAdmin(){
   qr($("playerQR"),playerUrl);qr($("adminQR"),adminUrl);
   onValue(roomRef(currentRoom,"state"),snap=>{state=snap.val()||{called:[]};renderAdmin();});
   onValue(roomRef(currentRoom,"players"),snap=>{players=snap.val()||{};renderAdmin();});
+  onValue(roomRef(currentRoom,"presence"),snap=>{presence=snap.val()||{};renderAdmin();});
   onValue(roomRef(currentRoom,"meta/adminRequests"),snap=>{adminRequests=snap.val()||{};renderAdminRequests();});
   $("draw").onclick=drawOne;
   $("auto").onclick=toggleAuto;
@@ -292,6 +295,19 @@ function patternWon(card,called,mode){
   if(mode==="Letra X")return line([[0,0],[1,1],[2,2],[3,3],[4,4]])&&line([[0,4],[1,3],[2,2],[3,1],[4,0]]);
   if(mode==="Marco / Orilla")return [[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[2,0],[3,0],[4,0],[1,4],[2,4],[3,4],[4,4],[4,1],[4,2],[4,3]].every(([r,c])=>has(r,c));
   return false;
+}
+function startPlayerPresence(){
+  if(presenceListener)presenceListener();
+  const connectedRef=ref(db,".info/connected");
+  const connectionId=crypto.randomUUID();
+  const connectionRef=roomRef(currentRoom,`presence/${uid}/${connectionId}`);
+  presenceListener=onValue(connectedRef,async snap=>{
+    if(snap.val()!==true)return;
+    try{
+      await onDisconnect(connectionRef).remove();
+      await set(connectionRef,{online:true,lastChanged:Date.now()});
+    }catch(error){console.warn("No se pudo actualizar la presencia del jugador:",error);}
+  });
 }
 function renderPlayer(){
   const called=state.called||[];
@@ -373,6 +389,7 @@ async function joinAsPlayer(){
     const playerRecord={...previous,name,claims:previous.claims||[],joinedAt:previous.joinedAt||Date.now()};
     if(!previous.cards)delete playerRecord.cards;
     await set(roomRef(currentRoom,`players/${uid}`),playerRecord);
+    startPlayerPresence();
     $("playerGame").classList.remove("hidden");$("playerStatus").textContent="Conectado";
     onValue(roomRef(currentRoom,"state"),s=>{state=s.val()||{called:[]};renderPlayer();});
     onValue(roomRef(currentRoom,`players/${uid}`),s=>{const p=s.val();if(p){cardsForPlayer=p.cards||[];playerClaims=p.claims||[];renderPlayer();}});
