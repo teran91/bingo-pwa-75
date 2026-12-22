@@ -11,7 +11,7 @@ const role = params.get("role"), roomFromUrl = (params.get("room")||"").toUpperC
 const isAdminPage = location.pathname.toLowerCase().endsWith("admin.html");
 const configured = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("REEMPLAZAR") && firebaseConfig.databaseURL && !firebaseConfig.databaseURL.includes("REEMPLAZAR");
 let app, auth, db, uid, currentRoom, isAdmin=false, state={}, players={}, presence={}, autoTimer=null, voiceOn=true, cardsForPlayer=[], playerClaims=[], adminRequests={}, presenceListener=null;
-let rouletteNames=[], rouletteAngle=0, rouletteBusy=false;
+let rouletteNames=[], rouletteAngle=0, rouletteBusy=false; let pendingPlayersInitialized=false, previousPendingPlayers=new Set();
 const claimLocks = new Set();
 const statusHome = msg => { $("homeStatus").textContent=msg; $("homeStatus").classList.remove("hidden"); };
 const roomRef = (room, path="") => ref(db, `rooms/${room}${path ? "/"+path : ""}`);
@@ -61,6 +61,15 @@ function renderAdmin(){
 function renderParticipantAssignments(){
   const list=$("participantAssignments");
   const entries=Object.entries(players);
+  const pending=entries.filter(([,p])=>!Array.isArray(p.cards)||p.cards.length===0);
+  const notice=$("cartonNotice");
+  if(notice){
+    notice.classList.toggle("hidden",pending.length===0);
+    if(pending.length){
+      const names=pending.slice(0,3).map(([,p])=>p.name||"Jugador").join(", ");
+      $("cartonNoticeText").textContent=`${pending.length} persona(s) esperan la asignación de sus cartones: ${names}${pending.length>3?" y más":""}.`;
+    }
+  }
   if(!entries.length){list.innerHTML='<p class="muted">Esperando participantes…</p>';return;}
   list.innerHTML="";
   entries.forEach(([id,p])=>{
@@ -259,8 +268,27 @@ async function openAdmin(){
     await update(roomRef(currentRoom,"state"),{results:savedResults,displayMode:"finished",updatedAt:Date.now()});
   };
   qr($("playerQR"),playerUrl);qr($("adminQR"),adminUrl);
+  $("goAssignCards").onclick=()=>{$("participantAssignments").scrollIntoView({behavior:"smooth",block:"center"});};
   onValue(roomRef(currentRoom,"state"),snap=>{state=snap.val()||{called:[]};renderAdmin();});
-  onValue(roomRef(currentRoom,"players"),snap=>{players=snap.val()||{};renderAdmin();});
+  onValue(roomRef(currentRoom,"players"),snap=>{
+    const nextPlayers=snap.val()||{};
+    const pendingNow=new Set(Object.entries(nextPlayers).filter(([,p])=>!Array.isArray(p.cards)||p.cards.length===0).map(([id])=>id));
+    const newPending=[...pendingNow].filter(id=>!previousPendingPlayers.has(id));
+    players=nextPlayers;
+    if(pendingPlayersInitialized&&newPending.length){
+      const names=newPending.map(id=>players[id]?.name||"Nuevo jugador").join(", ");
+      const notice=$("cartonNotice");
+      if(notice){
+        notice.classList.remove("hidden");
+        notice.classList.add("carton-notice-new");
+        $("cartonNoticeText").textContent=`Nuevo ingreso: ${names}. Asigna sus cartones.`;
+        setTimeout(()=>notice.classList.remove("carton-notice-new"),2200);
+      }
+    }
+    previousPendingPlayers=pendingNow;
+    pendingPlayersInitialized=true;
+    renderAdmin();
+  });
   onValue(roomRef(currentRoom,"presence"),snap=>{presence=snap.val()||{};renderAdmin();});
   onValue(roomRef(currentRoom,"meta/adminRequests"),snap=>{adminRequests=snap.val()||{};renderAdminRequests();});
   $("draw").onclick=drawOne;
