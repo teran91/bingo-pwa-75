@@ -186,7 +186,8 @@ async function openAdmin(){
   $("voice").onclick=()=>{voiceOn=!voiceOn;$("voice").textContent=voiceOn?"🔊 Voz activada":"🔇 Voz desactivada";};
   $("mode").value=state.mode||"Cartón Lleno (Bingo)";
   $("mode").onchange=()=>update(roomRef(currentRoom,"state"),{mode:$("mode").value,updatedAt:Date.now()});
-  $("exportWinners").onclick=exportWinners;\n  $("reset").onclick=async()=>{if(!confirm("¿Iniciar un nuevo juego y borrar las bolitas sorteadas?"))return;if(autoTimer){clearInterval(autoTimer);autoTimer=null;}$("auto").textContent="▶ Automático";await update(roomRef(currentRoom,"state"),{called:[],history:[],game:(state.game||1)+1,updatedAt:Date.now()});};
+  $("exportWinners").onclick=exportWinners;
+  $("reset").onclick=async()=>{if(!confirm("¿Iniciar un nuevo juego y borrar las bolitas sorteadas?"))return;if(autoTimer){clearInterval(autoTimer);autoTimer=null;}$("auto").textContent="▶ Automático";await update(roomRef(currentRoom,"state"),{called:[],history:[],game:(state.game||1)+1,updatedAt:Date.now()});};
 }
 async function drawOne(){
   if(!isAdmin||!currentRoom)return;
