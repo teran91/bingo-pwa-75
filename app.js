@@ -8,6 +8,7 @@ const letters = ["B","I","N","G","O"] ;
 const ADMIN_EMAIL = "teran91_2000@hotmail.com";
 const params = new URLSearchParams(location.search);
 const role = params.get("role"), roomFromUrl = (params.get("room")||"").toUpperCase();
+const isAdminPage = location.pathname.toLowerCase().endsWith("admin.html");
 const configured = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("REEMPLAZAR") && firebaseConfig.databaseURL && !firebaseConfig.databaseURL.includes("REEMPLAZAR");
 let app, auth, db, uid, currentRoom, isAdmin=false, state={}, players={}, autoTimer=null, voiceOn=true, cardsForPlayer=[], playerClaims=[], adminRequests={};
 let rouletteNames=[], rouletteAngle=0, rouletteBusy=false;
@@ -175,7 +176,7 @@ async function createRoom(){
   if(!auth.currentUser || auth.currentUser.email?.toLowerCase()!==ADMIN_EMAIL){throw new Error("Inicia sesión con la cuenta autorizada de administración.");}
   const code=makeRoomCode();currentRoom=code;isAdmin=true;
   await set(roomRef(code),{meta:{adminUid:uid,createdAt:Date.now(),status:"waiting"},state:{called:[],history:[],mode:"Cartón Lleno (Bingo)",game:1,displayMode:"waiting",updatedAt:Date.now()},players:{}});
-  history.replaceState({}, "", `?role=admin&room=${code}`);
+  history.replaceState({}, "", `./admin.html?role=admin&room=${code}`);
   await openAdmin();
 }
 async function openAdmin(){
@@ -194,9 +195,9 @@ async function openAdmin(){
     return;
   }
   $("adminAccessNotice").classList.add("hidden");$("connection").textContent="Conectado";
-  const origin=location.href.split("?")[0];
-  const playerUrl=`${origin}?role=player&room=${currentRoom}`;
-  const adminUrl=`${origin}?role=admin&room=${currentRoom}`;
+  const baseUrl=new URL("./",location.href).href;
+  const playerUrl=`${baseUrl}?role=player&room=${currentRoom}`;
+  const adminUrl=`${baseUrl}admin.html?role=admin&room=${currentRoom}`;
   $("copyPlayerLink").onclick=()=>navigator.clipboard.writeText(playerUrl);
   $("openScreen").onclick=()=>{const screenUrl=new URL("./pantalla.html",location.href);screenUrl.searchParams.set("room",currentRoom);window.open(screenUrl.href,"_blank");};
   const changeScreenMode=async(mode,label)=>{
@@ -392,13 +393,18 @@ async function boot(){
   onAuthStateChanged(auth,async user=>{
     uid=user?.uid||null;
     try{
-      if(role==="admin"&&roomFromUrl){
-        if(user?.email?.toLowerCase()===ADMIN_EMAIL){currentRoom=roomFromUrl;await openAdmin();}
-        else {show("home");$("loginStatus").classList.remove("hidden");$("loginStatus").textContent="Inicia sesión con la cuenta de administración para abrir esta sala.";}
-      }else if(role==="player"&&roomFromUrl){
-        if(!user){await signInAnonymously(auth);return;}
-        await joinAsPlayer();
-      }else show("home");
+      if(isAdminPage){
+        if(role==="admin"&&roomFromUrl){
+          if(user?.email?.toLowerCase()===ADMIN_EMAIL){currentRoom=roomFromUrl;await openAdmin();}
+          else {show("home");$("loginStatus").classList.remove("hidden");$("loginStatus").textContent="Inicia sesión con la cuenta de administración para abrir esta sala.";}
+        }else show("home");
+      }else{
+        if(role==="admin"){location.replace(`./admin.html${location.search}`);return;}
+        if(role==="player"&&roomFromUrl){
+          if(!user){await signInAnonymously(auth);return;}
+          await joinAsPlayer();
+        }else show("home");
+      }
     }catch(e){show("home");statusHome(e.message||"No se pudo abrir la sala.");}
   });
 }
