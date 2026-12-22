@@ -45,6 +45,7 @@ function renderAdmin(){
   $("playerCount").textContent=Object.keys(players).length;
   renderClaims();
   renderWinners();
+  renderGameResults();
   renderParticipantAssignments();
 }
 function renderParticipantAssignments(){
@@ -132,6 +133,25 @@ function renderWinners(){
     row.append(left);list.append(row);
   });
 }
+function renderGameResults(){
+  const list=$("gameResults");
+  if(!list)return;
+  const results=Array.isArray(state.results)?state.results:[];
+  if(!results.length){list.innerHTML='<p class="muted">Todavía no hay partidas finalizadas.</p>';return;}
+  list.innerHTML="";
+  [...results].reverse().forEach(result=>{
+    const card=document.createElement("div");card.className="item";
+    const winners=Array.isArray(result.winners)?result.winners:[];
+    const heading=document.createElement("div");
+    heading.innerHTML=`<b>Partida #${Number(result.game||1)}</b><div class="muted">${Number(result.playerCount||0)} participante(s) · ${Number(result.calledCount||0)} bolitas sorteadas · ${new Date(result.finishedAt||Date.now()).toLocaleString()}</div>`;
+    card.append(heading);
+    const details=document.createElement("div");
+    if(winners.length){
+      details.innerHTML=winners.map(w=>`<div class="muted">🏆 ${escapeHtml(w.mode||"Premio")}: <b>${escapeHtml(w.playerName||"Jugador")}</b></div>`).join("");
+    }else details.innerHTML='<div class="muted">Sin ganadores confirmados.</div>';
+    card.append(details);list.append(card);
+  });
+}
 async function reviewClaim(playerId,index,status){
   if(!isAdmin)throw new Error("Solo el administrador puede revisar premios.");
   const p=players[playerId];
@@ -187,7 +207,20 @@ async function openAdmin(){
   $("mode").value=state.mode||"Cartón Lleno (Bingo)";
   $("mode").onchange=()=>update(roomRef(currentRoom,"state"),{mode:$("mode").value,updatedAt:Date.now()});
   $("exportWinners").onclick=exportWinners;
-  $("reset").onclick=async()=>{if(!confirm("¿Iniciar un nuevo juego y borrar las bolitas sorteadas?"))return;if(autoTimer){clearInterval(autoTimer);autoTimer=null;}$("auto").textContent="▶ Automático";await update(roomRef(currentRoom,"state"),{called:[],history:[],game:(state.game||1)+1,updatedAt:Date.now()});};
+  $("reset").onclick=async()=>{
+    if(!confirm("¿Finalizar esta partida, guardar sus resultados e iniciar un nuevo juego?"))return;
+    if(autoTimer){clearInterval(autoTimer);autoTimer=null;}
+    $("auto").textContent="▶ Automático";
+    const gameNumber=Number(state.game||1);
+    const allWinners=Array.isArray(state.winners)?state.winners:[];
+    const gameWinners=allWinners.filter(w=>Number(w.game||1)===gameNumber);
+    const result={game:gameNumber,playerCount:Object.keys(players).length,calledCount:(state.called||[]).length,winners:gameWinners,finishedAt:Date.now()};
+    const results=Array.isArray(state.results)?state.results:[];
+    if(!results.some(r=>Number(r.game)===gameNumber)){
+      await update(roomRef(currentRoom,"state"),{results:[...results,result]});
+    }
+    await update(roomRef(currentRoom,"state"),{called:[],history:[],game:gameNumber+1,updatedAt:Date.now()});
+  };
 }
 async function drawOne(){
   if(!isAdmin||!currentRoom)return;
