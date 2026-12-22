@@ -2,29 +2,39 @@
   "rules": {
     "rooms": {
       "$room": {
-        ".read": "auth != null",
         ".write": "auth != null && !data.exists() && newData.child('meta/adminUid').val() === auth.uid",
         "meta": {
+          ".read": "auth != null",
           "adminUid": {
             ".write": "auth != null && data.val() === auth.uid"
           },
           "admins": {
             "$uid": {
-              ".write": "auth != null && (auth.token.email === 'teran91_2000@hotmail.com' || root.child('rooms').child($room).child('meta').child('adminUid').val() === auth.uid)"
+              ".write": "auth != null && (auth.token.email === 'teran91_2000@hotmail.com' || root.child('rooms').child($room).child('meta').child('adminUid').val() === auth.uid || root.child('rooms').child($room).child('meta').child('admins').child(auth.uid).val() === true)"
             }
           },
           "adminRequests": {
             "$uid": {
-              ".write": "auth != null && (auth.uid === $uid || auth.token.email === 'teran91_2000@hotmail.com')"
+              ".write": "auth != null && (auth.uid === $uid || auth.token.email === 'teran91_2000@hotmail.com' || root.child('rooms').child($room).child('meta').child('adminUid').val() === auth.uid || root.child('rooms').child($room).child('meta').child('admins').child(auth.uid).val() === true)"
             }
           }
         },
         "state": {
+          ".read": "auth != null",
           ".write": "auth != null && (auth.token.email === 'teran91_2000@hotmail.com' || root.child('rooms').child($room).child('meta').child('adminUid').val() === auth.uid || root.child('rooms').child($room).child('meta').child('admins').child(auth.uid).val() === true)"
         },
         "players": {
+          ".read": "auth != null && (auth.token.email === 'teran91_2000@hotmail.com' || root.child('rooms').child($room).child('meta').child('adminUid').val() === auth.uid || root.child('rooms').child($room).child('meta').child('admins').child(auth.uid).val() === true)",
           "$uid": {
-            ".write": "auth != null && (auth.token.email === 'teran91_2000@hotmail.com' || (auth.uid === $uid && newData.child('cards').val() === data.child('cards').val()) || root.child('rooms').child($room).child('meta').child('adminUid').val() === auth.uid || root.child('rooms').child($room).child('meta').child('admins').child(auth.uid).val() === true)"
+            ".read": "auth != null && (auth.uid === $uid || auth.token.email === 'teran91_2000@hotmail.com' || root.child('rooms').child($room).child('meta').child('adminUid').val() === auth.uid || root.child('rooms').child($room).child('meta').child('admins').child(auth.uid).val() === true)",
+            ".write": "auth != null && (auth.token.email === 'teran91_2000@hotmail.com' || (auth.uid === $uid && newData.child('cards').val() === data.child('cards').val()) || root.child('rooms').child($room).child('meta').child('adminUid').val() === auth.uid || root.child('rooms').child($room).child('meta').child('admins').child(auth.uid).val() === true)",
+            "claims": {
+              "$claimIndex": {
+                "status": {
+                  ".validate": "auth != null && (auth.token.email === 'teran91_2000@hotmail.com' || root.child('rooms').child($room).child('meta').child('adminUid').val() === auth.uid || root.child('rooms').child($room).child('meta').child('admins').child(auth.uid).val() === true || newData.val() === 'pending')"
+                }
+              }
+            }
           }
         }
       }
