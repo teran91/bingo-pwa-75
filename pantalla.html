@@ -248,7 +248,7 @@ const params=new URLSearchParams(location.search),room=(params.get("room")||"").
 const letters=["B","I","N","G","O"],board=document.getElementById("board");let previousLast=null;
 const label=n=>n?letters[Math.floor((n-1)/15)]+" "+n:"--";
 for(let r=0;r<5;r++){const row=document.createElement("div");row.className="row";const h=document.createElement("div");h.className="cell letter";h.innerHTML="<span>"+letters[r]+"</span>";row.append(h);for(let c=1;c<=15;c++){const n=r*15+c,cell=document.createElement("div");cell.className="cell";cell.id="n"+n;cell.textContent=n;const lightness=18+Math.round(c/15*28),saturation=65+Math.round(c/15*18);cell.style.background=`hsl(220,${saturation}%,${lightness}%)`;row.append(cell)}board.append(row)}
-let initializedWinners=false,shownWinnerIds=new Set(),winnerTimer=null,lastCelebrationId="",lastRouletteId="",introTimer=null,activeIntroGame=null;
+let initializedWinners=false,shownWinnerIds=new Set(),winnerTimer=null,lastCelebrationId="",lastRouletteId="",introTimer=null,activeIntroGame=null,introFinishedGame=null;
 const confettiCanvas=document.getElementById("confettiCanvas"),confettiCtx=confettiCanvas.getContext("2d");let confetti=[],confettiFrame=null,eventTimer=null;
 function resizeConfetti(){confettiCanvas.width=innerWidth;confettiCanvas.height=innerHeight}addEventListener("resize",resizeConfetti);resizeConfetti();
 function launchConfetti(){const colors=["#facc15","#fb923c","#38bdf8","#4ade80","#f472b6","#fff"];confetti=Array.from({length:170},()=>({x:Math.random()*confettiCanvas.width,y:Math.random()*-confettiCanvas.height,w:6+Math.random()*8,h:5+Math.random()*5,c:colors[Math.floor(Math.random()*colors.length)],vx:(Math.random()-.5)*4,vy:2.5+Math.random()*4}));if(confettiFrame)cancelAnimationFrame(confettiFrame);function tick(){confettiCtx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height);confetti.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.y>confettiCanvas.height+10){p.y=-10;p.x=Math.random()*confettiCanvas.width}confettiCtx.fillStyle=p.c;confettiCtx.fillRect(p.x,p.y,p.w,p.h)});confettiFrame=requestAnimationFrame(tick)}tick()}
@@ -270,9 +270,10 @@ function showState(s){
  const called=Array.isArray(s.called)?s.called:[],game=Number(s.game||1);
  const displayMode=s.displayMode||"game";
  const waiting=document.getElementById("waitingScreen"),finished=document.getElementById("finishedScreen"),intro=document.getElementById("introScreen");
- const isIntro=displayMode==="intro";
+ const isIntro=displayMode==="intro"&&introFinishedGame!==game;
+ const isWaiting=displayMode==="waiting"||(displayMode==="intro"&&introFinishedGame===game);
  if(displayMode!=="intro"&&introTimer){clearTimeout(introTimer);introTimer=null;activeIntroGame=null;}
- waiting.classList.toggle("show",displayMode==="waiting");
+ waiting.classList.toggle("show",isWaiting);
  finished.classList.toggle("show",displayMode==="finished");
  intro.classList.toggle("show",isIntro);
  document.querySelector(".app").style.visibility=displayMode==="game"?"visible":"hidden";
@@ -284,6 +285,7 @@ function showState(s){
      activeIntroGame=game;
      if(introTimer)clearTimeout(introTimer);
      introTimer=setTimeout(()=>{
+       introFinishedGame=game;
        intro.classList.remove("show");
        const latestMode=document.getElementById("game").textContent;
        if(latestMode.startsWith("PARTIDA #"+game)){
