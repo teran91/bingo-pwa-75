@@ -53,6 +53,25 @@ body{padding:clamp(7px,1vw,16px)}
 @keyframes calledPop{0%{transform:scale(.84)}55%{transform:scale(1.13)}100%{transform:scale(1)}}
 @keyframes lastBallPop{0%{transform:scale(1);box-shadow:0 0 22px #ff980066}35%{transform:scale(1.13);box-shadow:0 0 42px #ffc107}100%{transform:scale(1);box-shadow:0 0 22px #ff980066}}
 
+/* Presentación cinematográfica al iniciar cada partida */
+.intro-screen{background:radial-gradient(ellipse at 50% 42%,#1e56a0 0,#102b55 38%,#020817 82%)}
+.intro-screen:before,.intro-screen:after{border-width:3px;box-shadow:0 0 35px #60a5fa44,inset 0 0 35px #facc1522}
+.intro-card{width:min(1500px,96vw);padding:clamp(28px,5vw,76px);border-color:#facc15;box-shadow:0 0 45px #2563eb88,0 0 100px #f59e0b33,inset 0 0 45px #1d4ed833;animation:introCardIn 1s cubic-bezier(.2,.8,.2,1) both}
+.intro-brand{font-size:clamp(1rem,2.2vw,2rem);font-weight:950;letter-spacing:.42em;color:#bfdbfe;text-transform:uppercase;margin-bottom:clamp(18px,3vh,34px);animation:introFade .8s .2s both}
+.intro-logo{display:flex;justify-content:center;gap:clamp(4px,1.2vw,18px);perspective:1000px;margin:0 auto 28px}
+.intro-logo span{display:grid;place-items:center;width:clamp(58px,12vw,160px);aspect-ratio:1;border-radius:clamp(12px,2vw,28px);font-size:clamp(3rem,10vw,8rem);font-weight:1000;color:#fff7cc;background:linear-gradient(145deg,#2563eb,#0b1730 58%,#1d4ed8);border:3px solid #facc15;text-shadow:0 0 25px #f59e0b;box-shadow:0 12px 32px #0009,0 0 35px #facc1555;animation:introLetter 1.15s cubic-bezier(.2,.8,.2,1) both,introGlow 2.5s 1.2s ease-in-out infinite alternate}
+.intro-logo span:nth-child(2){animation-delay:.12s,1.2s}.intro-logo span:nth-child(3){animation-delay:.24s,1.2s}.intro-logo span:nth-child(4){animation-delay:.36s,1.2s}.intro-logo span:nth-child(5){animation-delay:.48s,1.2s}
+.intro-number{font-size:clamp(1.5rem,4vw,3.5rem);font-weight:1000;color:#fde68a;letter-spacing:.12em;text-shadow:0 0 24px #f59e0b88;animation:introFade .8s .8s both}
+.intro-sub{font-size:clamp(1rem,2.2vw,1.8rem);font-weight:850;color:#dbeafe;letter-spacing:.18em;margin-top:16px;animation:introFade .8s 1s both}
+.intro-line{width:min(460px,65vw);height:5px;margin:clamp(22px,4vh,42px) auto 0;border-radius:9px;background:#ffffff22;overflow:hidden}
+.intro-line:after{content:"";display:block;height:100%;width:100%;background:linear-gradient(90deg,#2563eb,#facc15,#fff);transform-origin:left;animation:introProgress 7s linear both}
+@keyframes introCardIn{from{opacity:0;transform:translateY(30px) scale(.9);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+@keyframes introFade{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes introLetter{from{opacity:0;transform:rotateY(100deg) translateY(35px) scale(.55)}to{opacity:1;transform:rotateY(0) translateY(0) scale(1)}}
+@keyframes introGlow{to{box-shadow:0 12px 32px #0009,0 0 55px #facc15aa;filter:brightness(1.22)}}
+@keyframes introProgress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){.intro-card,.intro-brand,.intro-logo span,.intro-number,.intro-sub,.intro-line:after{animation:none!important}}
+
 /* Pantallas de espera y cierre */
 .screen-state{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;text-align:center;padding:4vw;overflow:hidden;background:radial-gradient(circle at 50% 30%,#1e4b80 0,#0b1b39 48%,#020817 100%)}
 .screen-state.show{display:flex;animation:reveal .65s ease-out}
@@ -200,6 +219,13 @@ html,body{
 <div class="winner-overlay" id="winnerOverlay" role="alert" aria-live="assertive"><div class="winner-content"><div class="trophy">🏆</div><div class="winner-kicker">¡TENEMOS GANADOR!</div><div class="winner-name" id="winnerName">GANADOR</div><div class="winner-mode" id="winnerMode"></div><div class="winner-game" id="winnerGame"></div></div></div>
 <div class="roulette-live" id="rouletteLive"><div class="roulette-live-card"><div class="roulette-live-title">🎡 RULETA DE DESEMPATE</div><div class="roulette-live-wheel-wrap"><div class="roulette-live-pointer"></div><canvas id="rouletteLiveWheel" width="600" height="600"></canvas></div><div class="roulette-live-names" id="rouletteLiveNames"></div><div class="roulette-live-result hidden" id="rouletteLiveResult"></div></div></div>
 
+<div class="screen-state intro-screen" id="introScreen"><div class="screen-state-card intro-card">
+<div class="intro-brand">Radio Proyección presenta</div>
+<div class="intro-logo" aria-label="BINGO"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
+<div class="intro-number" id="introGame">PARTIDA #1</div>
+<div class="intro-sub">¡QUE COMIENCE LA DIVERSIÓN!</div>
+<div class="intro-line"></div>
+</div></div>
 <div class="screen-state" id="waitingScreen"><div class="screen-state-card">
 <div class="animated-bingo" aria-label="BINGO"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
 <div class="screen-kicker">¡PREPÁRATE PARA JUGAR!</div><h1 class="screen-heading">Escanea el código QR y recibe tus cartones</h1>
@@ -222,7 +248,7 @@ const params=new URLSearchParams(location.search),room=(params.get("room")||"").
 const letters=["B","I","N","G","O"],board=document.getElementById("board");let previousLast=null;
 const label=n=>n?letters[Math.floor((n-1)/15)]+" "+n:"--";
 for(let r=0;r<5;r++){const row=document.createElement("div");row.className="row";const h=document.createElement("div");h.className="cell letter";h.innerHTML="<span>"+letters[r]+"</span>";row.append(h);for(let c=1;c<=15;c++){const n=r*15+c,cell=document.createElement("div");cell.className="cell";cell.id="n"+n;cell.textContent=n;const lightness=18+Math.round(c/15*28),saturation=65+Math.round(c/15*18);cell.style.background=`hsl(220,${saturation}%,${lightness}%)`;row.append(cell)}board.append(row)}
-let initializedWinners=false,shownWinnerIds=new Set(),winnerTimer=null,lastCelebrationId="",lastRouletteId="";
+let initializedWinners=false,shownWinnerIds=new Set(),winnerTimer=null,lastCelebrationId="",lastRouletteId="",introTimer=null,activeIntroGame=null;
 const confettiCanvas=document.getElementById("confettiCanvas"),confettiCtx=confettiCanvas.getContext("2d");let confetti=[],confettiFrame=null,eventTimer=null;
 function resizeConfetti(){confettiCanvas.width=innerWidth;confettiCanvas.height=innerHeight}addEventListener("resize",resizeConfetti);resizeConfetti();
 function launchConfetti(){const colors=["#facc15","#fb923c","#38bdf8","#4ade80","#f472b6","#fff"];confetti=Array.from({length:170},()=>({x:Math.random()*confettiCanvas.width,y:Math.random()*-confettiCanvas.height,w:6+Math.random()*8,h:5+Math.random()*5,c:colors[Math.floor(Math.random()*colors.length)],vx:(Math.random()-.5)*4,vy:2.5+Math.random()*4}));if(confettiFrame)cancelAnimationFrame(confettiFrame);function tick(){confettiCtx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height);confetti.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.y>confettiCanvas.height+10){p.y=-10;p.x=Math.random()*confettiCanvas.width}confettiCtx.fillStyle=p.c;confettiCtx.fillRect(p.x,p.y,p.w,p.h)});confettiFrame=requestAnimationFrame(tick)}tick()}
@@ -243,11 +269,33 @@ function showLiveRoulette(event){const overlay=document.getElementById("roulette
 function showState(s){
  const called=Array.isArray(s.called)?s.called:[],game=Number(s.game||1);
  const displayMode=s.displayMode||"game";
- const waiting=document.getElementById("waitingScreen"),finished=document.getElementById("finishedScreen");
+ const waiting=document.getElementById("waitingScreen"),finished=document.getElementById("finishedScreen"),intro=document.getElementById("introScreen");
+ const isIntro=displayMode==="intro";
+ if(displayMode!=="intro"&&introTimer){clearTimeout(introTimer);introTimer=null;activeIntroGame=null;}
  waiting.classList.toggle("show",displayMode==="waiting");
  finished.classList.toggle("show",displayMode==="finished");
+ intro.classList.toggle("show",isIntro);
  document.querySelector(".app").style.visibility=displayMode==="game"?"visible":"hidden";
  document.getElementById("status").style.display=displayMode==="game"?"block":"none";
+ if(isIntro){
+   document.getElementById("introGame").textContent="PARTIDA #"+game;
+   const introAt=Number(s.introAt||Date.now()),duration=7000,remaining=Math.max(0,duration-(Date.now()-introAt));
+   if(activeIntroGame!==game){
+     activeIntroGame=game;
+     if(introTimer)clearTimeout(introTimer);
+     introTimer=setTimeout(()=>{
+       intro.classList.remove("show");
+       const latestMode=document.getElementById("game").textContent;
+       if(latestMode.startsWith("PARTIDA #"+game)){
+         waiting.classList.add("show");
+         const playerUrl=new URL("./index.html",location.href);playerUrl.searchParams.set("role","player");playerUrl.searchParams.set("room",room);
+         document.getElementById("waitQR").src="https://api.qrserver.com/v1/create-qr-code/?size=420x420&data="+encodeURIComponent(playerUrl.href);
+         document.getElementById("waitRoom").textContent="SALA "+room;
+       }
+       introTimer=null;
+     },remaining);
+   }
+ }
  if(displayMode==="waiting"){
    const playerUrl=new URL("./index.html",location.href);playerUrl.searchParams.set("role","player");playerUrl.searchParams.set("room",room);
    document.getElementById("waitQR").src="https://api.qrserver.com/v1/create-qr-code/?size=420x420&data="+encodeURIComponent(playerUrl.href);
