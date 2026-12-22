@@ -103,6 +103,23 @@ body{padding:clamp(7px,1vw,16px)}
 
 .roulette-live{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;text-align:center;padding:3vw;background:radial-gradient(circle at 50% 35%,#31205c 0,#10132d 55%,#020817 100%)}.roulette-live.show{display:flex;animation:reveal .35s ease-out}.roulette-live-card{width:min(1250px,96vw);max-height:94vh;overflow:auto;border:3px solid #c084fc;border-radius:28px;padding:clamp(16px,3vw,38px);background:#090f25f2;box-shadow:0 0 65px #9333ea66}.roulette-live-title{font-size:clamp(1.5rem,3.5vw,3rem);font-weight:1000;color:#e9d5ff;margin-bottom:12px}.roulette-live-wheel-wrap{position:relative;width:min(58vh,58vw,520px);aspect-ratio:1;margin:0 auto 14px}.roulette-live-pointer{position:absolute;z-index:2;top:-9px;left:50%;transform:translateX(-50%);border-left:18px solid transparent;border-right:18px solid transparent;border-top:34px solid #fde047;filter:drop-shadow(0 4px 6px #000)}#rouletteLiveWheel{width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 5px #f59e0b,0 0 32px #000b;transform:rotate(0rad)}.roulette-live-names{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px auto;color:#e2e8f0;font-size:clamp(.8rem,1.5vw,1.2rem)}.roulette-live-name{padding:6px 12px;border:1px solid #a78bfa66;border-radius:999px;background:#312e8144}.roulette-live-result{font-size:clamp(1.8rem,5vw,4.5rem);font-weight:1000;color:#fde047;text-shadow:0 0 24px #f59e0b99;margin-top:14px}.roulette-live-result.hidden{display:none}
  
+/* Transición cinematográfica desde espera hacia el tablero */
+.app.board-enter{animation:boardReveal 1.45s cubic-bezier(.18,.8,.22,1) both;transform-origin:center}
+.app.board-enter .top{animation:boardTopIn .85s .12s cubic-bezier(.2,.8,.2,1) both}
+.app.board-enter .row{animation:boardRowIn .72s cubic-bezier(.2,.8,.2,1) both}
+.app.board-enter .row:nth-child(1){animation-delay:.18s}
+.app.board-enter .row:nth-child(2){animation-delay:.30s}
+.app.board-enter .row:nth-child(3){animation-delay:.42s}
+.app.board-enter .row:nth-child(4){animation-delay:.54s}
+.app.board-enter .row:nth-child(5){animation-delay:.66s}
+.app.board-enter .bottom{animation:boardBottomIn .85s .72s cubic-bezier(.2,.8,.2,1) both}
+.app.board-enter .last{animation:boardLastIn .95s .35s cubic-bezier(.2,.9,.2,1) both}
+@keyframes boardReveal{0%{opacity:0;transform:scale(.91);filter:blur(12px)}55%{opacity:1;filter:blur(2px)}100%{opacity:1;transform:scale(1);filter:blur(0)}}
+@keyframes boardTopIn{from{opacity:0;transform:translateY(-34px)}to{opacity:1;transform:translateY(0)}}
+@keyframes boardRowIn{from{opacity:0;transform:translateY(24px) scale(.97);filter:blur(5px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes boardBottomIn{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
+@keyframes boardLastIn{0%{opacity:0;transform:scale(.65)}70%{opacity:1;transform:scale(1.09)}100%{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.app.board-enter,.app.board-enter .top,.app.board-enter .row,.app.board-enter .bottom,.app.board-enter .last{animation:none!important}}
 /* IDENTIDAD VISUAL PREMIUM: PANTALLA DE TV */
 html,body{
  background:
@@ -248,7 +265,7 @@ const params=new URLSearchParams(location.search),room=(params.get("room")||"").
 const letters=["B","I","N","G","O"],board=document.getElementById("board");let previousLast=null;
 const label=n=>n?letters[Math.floor((n-1)/15)]+" "+n:"--";
 for(let r=0;r<5;r++){const row=document.createElement("div");row.className="row";const h=document.createElement("div");h.className="cell letter";h.innerHTML="<span>"+letters[r]+"</span>";row.append(h);for(let c=1;c<=15;c++){const n=r*15+c,cell=document.createElement("div");cell.className="cell";cell.id="n"+n;cell.textContent=n;const lightness=18+Math.round(c/15*28),saturation=65+Math.round(c/15*18);cell.style.background=`hsl(220,${saturation}%,${lightness}%)`;row.append(cell)}board.append(row)}
-let initializedWinners=false,shownWinnerIds=new Set(),winnerTimer=null,lastCelebrationId="",lastRouletteId="",introTimer=null,activeIntroGame=null,introFinishedGame=null;
+let initializedWinners=false,shownWinnerIds=new Set(),winnerTimer=null,lastCelebrationId="",lastRouletteId="",introTimer=null,activeIntroGame=null,introFinishedGame=null;let previousDisplayMode="",boardEnterTimer=null;
 const confettiCanvas=document.getElementById("confettiCanvas"),confettiCtx=confettiCanvas.getContext("2d");let confetti=[],confettiFrame=null,eventTimer=null;
 function resizeConfetti(){confettiCanvas.width=innerWidth;confettiCanvas.height=innerHeight}addEventListener("resize",resizeConfetti);resizeConfetti();
 function launchConfetti(){const colors=["#facc15","#fb923c","#38bdf8","#4ade80","#f472b6","#fff"];confetti=Array.from({length:170},()=>({x:Math.random()*confettiCanvas.width,y:Math.random()*-confettiCanvas.height,w:6+Math.random()*8,h:5+Math.random()*5,c:colors[Math.floor(Math.random()*colors.length)],vx:(Math.random()-.5)*4,vy:2.5+Math.random()*4}));if(confettiFrame)cancelAnimationFrame(confettiFrame);function tick(){confettiCtx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height);confetti.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.y>confettiCanvas.height+10){p.y=-10;p.x=Math.random()*confettiCanvas.width}confettiCtx.fillStyle=p.c;confettiCtx.fillRect(p.x,p.y,p.w,p.h)});confettiFrame=requestAnimationFrame(tick)}tick()}
@@ -269,6 +286,15 @@ function showLiveRoulette(event){const overlay=document.getElementById("roulette
 function showState(s){
  const called=Array.isArray(s.called)?s.called:[],game=Number(s.game||1);
  const displayMode=s.displayMode||"game";
+ const appShell=document.querySelector(".app");
+ if(displayMode==="game"&&previousDisplayMode!=="game"){
+   appShell.classList.remove("board-enter");
+   void appShell.offsetWidth;
+   appShell.classList.add("board-enter");
+   if(boardEnterTimer)clearTimeout(boardEnterTimer);
+   boardEnterTimer=setTimeout(()=>{appShell.classList.remove("board-enter");boardEnterTimer=null;},1700);
+ }
+ previousDisplayMode=displayMode;
  const waiting=document.getElementById("waitingScreen"),finished=document.getElementById("finishedScreen"),intro=document.getElementById("introScreen");
  const isIntro=displayMode==="intro"&&introFinishedGame!==game;
  const isWaiting=displayMode==="waiting"||(displayMode==="intro"&&introFinishedGame===game);
