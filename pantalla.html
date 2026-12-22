@@ -215,7 +215,7 @@ html,body{
 <div class="status" id="status">Conectando…</div><div class="event-overlay" id="eventOverlay"><div class="event-card"><div style="font-size:clamp(3rem,8vw,7rem)">🎉🏆🎉</div><div class="event-title" id="eventTitle">¡BINGO!</div><div class="event-sub" id="eventSub">¡FELICITACIONES!</div></div></div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { initializeAuth, inMemoryPersistence, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 import { firebaseConfig } from "./firebase-config.js";
 const params=new URLSearchParams(location.search),room=(params.get("room")||"").toUpperCase();
@@ -277,7 +277,7 @@ function showState(s){
  else {const fresh=winners.filter(w=>!shownWinnerIds.has(identified(w)));fresh.forEach(w=>{shownWinnerIds.add(identified(w));revealWinner(w,game);});}
 }
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-async function start(){if(!room){document.getElementById("status").textContent="Falta el código de sala en el enlace.";return}try{const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app);await signInAnonymously(auth);onValue(ref(db,"rooms/"+room+"/state"),snap=>{if(!snap.exists()){document.getElementById("status").textContent="Sala no encontrada.";return}showState(snap.val()||{});document.getElementById("status").textContent="EN VIVO · Sala "+room},err=>{document.getElementById("status").textContent="Error de conexión: "+err.message})}catch(e){document.getElementById("status").textContent="No se pudo conectar: "+e.message}}
+async function start(){if(!room){document.getElementById("status").textContent="Falta el código de sala en el enlace.";return}try{const app=initializeApp(firebaseConfig,"bingo-tv-"+room),auth=initializeAuth(app,{persistence:inMemoryPersistence}),db=getDatabase(app);await signInAnonymously(auth);onValue(ref(db,"rooms/"+room+"/state"),snap=>{if(!snap.exists()){document.getElementById("status").textContent="Sala no encontrada.";return}showState(snap.val()||{});document.getElementById("status").textContent="EN VIVO · Sala "+room},err=>{document.getElementById("status").textContent="Error de conexión: "+err.message})}catch(e){document.getElementById("status").textContent="No se pudo conectar: "+e.message}}
 start();
 </script>
 </body></html>
