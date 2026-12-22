@@ -408,10 +408,10 @@ async function boot(){
     }catch(e){show("home");statusHome(e.message||"No se pudo abrir la sala.");}
   });
 }
-$("adminLogin").addEventListener("click",adminLogin);
-$("adminPassword").addEventListener("keydown",e=>{if(e.key==="Enter")adminLogin();});
-$("adminLogout").addEventListener("click",async()=>{stopAuto();await signOut(auth);history.replaceState({},"",location.pathname);show("home");});
-$("createRoom").addEventListener("click",async()=>{
+if($("adminLogin"))$("adminLogin").addEventListener("click",adminLogin);
+if($("adminPassword"))$("adminPassword").addEventListener("keydown",e=>{if(e.key==="Enter")adminLogin();});
+if($("adminLogout"))$("adminLogout").addEventListener("click",async()=>{stopAuto();await signOut(auth);history.replaceState({},"",location.pathname);show("home");});
+if($("createRoom"))$("createRoom").addEventListener("click",async()=>{
   if(!auth.currentUser||auth.currentUser.email?.toLowerCase()!==ADMIN_EMAIL){const m=$("loginStatus");m.classList.remove("hidden");m.textContent="Primero inicia sesión en Acceso de administración.";$("adminEmail").focus();return;}
   try{await createRoom();}catch(e){statusHome(e.message);}
 });
