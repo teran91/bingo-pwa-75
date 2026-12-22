@@ -211,9 +211,10 @@ function renderPlayer(){
       grid.append(el);
     });
     const mode=state.mode||"Cartón Lleno (Bingo)", game=Number(state.game||1);
-    const alreadyClaimed=playerClaims.some(c=>c.cardId===card.id&&c.mode===mode&&Number(c.game||1)===game);
+    const claimRecord=playerClaims.find(c=>c.cardId===card.id&&c.mode===mode&&Number(c.game||1)===game);
+    const alreadyClaimed=!!claimRecord;
     const claim=document.createElement("button");claim.className="gold claim";
-    claim.textContent=alreadyClaimed?"Solicitud enviada":"Reclamar premio";
+    claim.textContent=!claimRecord?"Reclamar premio":claimRecord.status==="approved"?"🏆 GANADOR CONFIRMADO":claimRecord.status==="rejected"?"Solicitud rechazada":"Solicitud enviada";
     claim.disabled=alreadyClaimed;
     claim.onclick=()=>sendClaim(card,false);
     wrap.append(title,lettersEl,grid,claim);area.append(wrap);
