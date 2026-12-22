@@ -1,10 +1,11 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, signInAnonymously, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getDatabase, ref, get, set, update, onValue, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 import { firebaseConfig } from "./firebase-config.js";
 
 const $ = id => document.getElementById(id);
-const letters = ["B","I","N","G","O"];
+const letters = ["B","I","N","G","O"] ;
+const ADMIN_EMAIL = "teran91_2000@hotmail.com";
 const params = new URLSearchParams(location.search);
 const role = params.get("role"), roomFromUrl = (params.get("room")||"").toUpperCase();
 const configured = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("REEMPLAZAR") && firebaseConfig.databaseURL && !firebaseConfig.databaseURL.includes("REEMPLAZAR");
@@ -101,6 +102,7 @@ async function reviewClaim(playerId,index,status){
   await update(roomRef(currentRoom,`players/${playerId}`),{claims});
 }
 async function createRoom(){
+  if(!auth.currentUser || auth.currentUser.email?.toLowerCase()!==ADMIN_EMAIL){throw new Error("Inicia sesión con la cuenta autorizada de administración.");}
   const code=makeRoomCode();currentRoom=code;isAdmin=true;
   await set(roomRef(code),{meta:{adminUid:uid,createdAt:Date.now(),status:"waiting"},state:{called:[],history:[],mode:"Cartón Lleno (Bingo)",game:1,updatedAt:Date.now()},players:{}});
   history.replaceState({}, "", `?role=admin&room=${code}`);
@@ -111,7 +113,7 @@ async function openAdmin(){
   const snap=await get(roomRef(currentRoom,"meta"));
   if(!snap.exists())throw new Error("La sala no existe.");
   const meta=snap.val()||{};
-  const authorized=meta.adminUid===uid||meta.admins?.[uid]===true;
+  const authorized=auth.currentUser?.email?.toLowerCase()===ADMIN_EMAIL && (meta.adminUid===uid||meta.admins?.[uid]===true);
   if(!authorized){
     $("connection").textContent="Autorización pendiente";
     $("adminAccessNotice").classList.remove("hidden");
@@ -211,19 +213,42 @@ async function joinAsPlayer(){
     cardsForPlayer=previous.cards||[];renderPlayer();$("getCards").disabled=true;$("getCards").textContent="Ya estás en la sala";
   };
 }
+async function adminLogin(){
+  const email=$("adminEmail").value.trim().toLowerCase();
+  const password=$("adminPassword").value;
+  const msg=$("loginStatus");msg.classList.remove("hidden","ok","warn");
+  if(email!==ADMIN_EMAIL){msg.textContent="Este correo no está autorizado para administrar el bingo.";msg.classList.add("warn");return;}
+  if(!password){msg.textContent="Escribe tu contraseña.";msg.classList.add("warn");return;}
+  const button=$("adminLogin");button.disabled=true;button.textContent="Ingresando…";
+  try{
+    const credential=await signInWithEmailAndPassword(auth,email,password);uid=credential.user.uid;
+    msg.textContent="Sesión iniciada correctamente.";msg.classList.add("ok");
+    if(role==="admin"&&roomFromUrl){currentRoom=roomFromUrl;await openAdmin();}
+  }catch(e){msg.textContent=e.code==="auth/invalid-credential"?"Correo o contraseña incorrectos.":(e.message||"No se pudo iniciar sesión.");msg.classList.add("warn");}
+  finally{button.disabled=false;button.textContent="Ingresar como administrador";}
+}
 async function boot(){
   if(!configured){show("home");statusHome("Antes de jugar online, configura Firebase en firebase-config.js y publica el proyecto en un hosting HTTPS. Revisa el archivo LEEME.");return;}
   app=initializeApp(firebaseConfig);auth=getAuth(app);db=getDatabase(app);
-  await signInAnonymously(auth);
   onAuthStateChanged(auth,async user=>{
-    if(!user)return;uid=user.uid;
+    uid=user?.uid||null;
     try{
-      if(role==="admin"&&roomFromUrl){currentRoom=roomFromUrl;await openAdmin();}
-      else if(role==="player"&&roomFromUrl){await joinAsPlayer();}
-      else show("home");
+      if(role==="admin"&&roomFromUrl){
+        if(user?.email?.toLowerCase()===ADMIN_EMAIL){currentRoom=roomFromUrl;await openAdmin();}
+        else {show("home");$("loginStatus").classList.remove("hidden");$("loginStatus").textContent="Inicia sesión con la cuenta de administración para abrir esta sala.";}
+      }else if(role==="player"&&roomFromUrl){
+        if(!user){await signInAnonymously(auth);return;}
+        await joinAsPlayer();
+      }else show("home");
     }catch(e){show("home");statusHome(e.message||"No se pudo abrir la sala.");}
   });
 }
-$("createRoom").addEventListener("click",async()=>{if(!configured)return;try{await createRoom();}catch(e){statusHome(e.message);}});
-$("joinRoom").addEventListener("click",async()=>{if(!configured)return;try{await joinAsPlayer();}catch(e){statusHome(e.message);}});
+$("adminLogin").addEventListener("click",adminLogin);
+$("adminPassword").addEventListener("keydown",e=>{if(e.key==="Enter")adminLogin();});
+$("adminLogout").addEventListener("click",async()=>{if(autoTimer){clearInterval(autoTimer);autoTimer=null;}await signOut(auth);history.replaceState({},"",location.pathname);show("home");});
+$("createRoom").addEventListener("click",async()=>{
+  if(!auth.currentUser||auth.currentUser.email?.toLowerCase()!==ADMIN_EMAIL){const m=$("loginStatus");m.classList.remove("hidden");m.textContent="Primero inicia sesión en Acceso de administración.";$("adminEmail").focus();return;}
+  try{await createRoom();}catch(e){statusHome(e.message);}
+});
+$("joinRoom").addEventListener("click",async()=>{if(!configured)return;try{if(!auth.currentUser)await signInAnonymously(auth);await joinAsPlayer();}catch(e){statusHome(e.message);}});
 boot();

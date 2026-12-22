@@ -63,3 +63,14 @@ ACTUALIZACIÓN: ADMINISTRADORES VINCULADOS Y ASIGNACIÓN DE CARTONES
 IMPORTANTE: después de subir esta versión, reemplaza las reglas de Realtime Database por el contenido completo de database.rules.json y pulsa Publicar. Las reglas permiten que el UID creador autorice dispositivos administradores adicionales. Los administradores vinculados pueden controlar el sorteo y asignar cartones, pero sólo el creador puede autorizar nuevos administradores.
 
 Esta versión es para pruebas controladas. Antes de usarla con público o premios, se recomienda implementar validación de cartones en servidor (Cloud Functions), límites antiabuso y controles adicionales de identidad y privacidad.
+
+
+ACCESO ÚNICO DE ADMINISTRACIÓN
+==============================
+Correo autorizado: teran91_2000@hotmail.com
+
+Antes de usar el nuevo acceso: en Firebase Console > Authentication > Sign-in method, habilita el proveedor Correo electrónico/Contraseña. Luego entra a Authentication > Users > Add user y crea la cuenta con el correo indicado y una contraseña segura elegida por el administrador. La contraseña NO se escribe en los archivos del proyecto ni se comparte.
+
+Después de publicar esta versión, abre la aplicación, ingresa el correo y la contraseña en “Acceso de administración” y pulsa “Ingresar como administrador”. Desde esa sesión podrás crear salas y administrar desde cualquier dispositivo usando el mismo acceso. Los jugadores continúan ingresando mediante el QR o código de sala.
+
+IMPORTANTE: el correo autorizado está configurado en el código como identificador público; la protección real depende de Firebase Authentication y de las reglas de Realtime Database. Revisa y prueba las reglas antes de usar el sistema en un evento público. No publiques contraseñas ni claves privadas.
