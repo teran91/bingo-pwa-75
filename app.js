@@ -274,14 +274,16 @@ async function openAdmin(){
     const nextPlayers=snap.val()||{};
     const pendingNow=new Set(Object.entries(nextPlayers).filter(([,p])=>!Array.isArray(p.cards)||p.cards.length===0).map(([id])=>id));
     const newPending=[...pendingNow].filter(id=>!previousPendingPlayers.has(id));
+    const firstSnapshot=!pendingPlayersInitialized;
     players=nextPlayers;
-    if(pendingPlayersInitialized&&newPending.length){
-      const names=newPending.map(id=>players[id]?.name||"Nuevo jugador").join(", ");
+    if(pendingNow.size&&(newPending.length||firstSnapshot)){
+      const ids=newPending.length?newPending:[...pendingNow];
+      const names=ids.slice(0,4).map(id=>players[id]?.name||"Nuevo jugador").join(", ");
       const notice=$("cartonNotice");
       if(notice){
         notice.classList.remove("hidden");
         notice.classList.add("carton-notice-new");
-        $("cartonNoticeText").textContent=`Nuevo ingreso: ${names}. Asigna sus cartones.`;
+        $("cartonNoticeText").textContent=`${pendingNow.size} jugador(es) esperan cartones: ${names}${pendingNow.size>ids.length?" y más":""}. Asigna sus cartones.`;
         setTimeout(()=>notice.classList.remove("carton-notice-new"),2200);
       }
     }
