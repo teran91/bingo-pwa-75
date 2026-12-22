@@ -84,8 +84,8 @@ function revealWinner(w,game){
 }
 function showState(s){
  const called=Array.isArray(s.called)?s.called:[],game=Number(s.game||1);
- if(s.celebration?.id&&s.celebration.id!==lastCelebrationId){lastCelebrationId=s.celebration.id;if(Number(s.celebration.game||game)===game)showEvent("¡BINGO!","¡FELICITACIONES!");}
- if(s.roulette?.id&&s.roulette.id!==lastRouletteId){lastRouletteId=s.roulette.id;showEvent("🏆 "+(s.roulette.winner||"GANADOR"),"GANADOR DE LA RULETA · PARTIDA #"+(s.roulette.game||game));}
+ if(s.celebration?.id&&s.celebration.id!==lastCelebrationId){lastCelebrationId=s.celebration.id;const age=Date.now()-Number(s.celebration.at||0);if(Number(s.celebration.game||game)===game&&age<30000)showEvent("¡BINGO!","¡FELICITACIONES!");}
+ if(s.roulette?.id&&s.roulette.id!==lastRouletteId){lastRouletteId=s.roulette.id;const age=Date.now()-Number(s.roulette.at||0);if(Number(s.roulette.game||game)===game&&age<30000)showEvent("🏆 "+(s.roulette.winner||"GANADOR"),"GANADOR DE LA RULETA · PARTIDA #"+(s.roulette.game||game));}
  document.getElementById("game").textContent="PARTIDA #"+game+" · "+(s.mode||"Cartón Lleno (Bingo)");
  document.getElementById("counter").textContent=called.length+" / 75";
  document.getElementById("last").textContent=label(called.at(-1));
