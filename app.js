@@ -197,6 +197,7 @@ async function openAdmin(){
   const playerUrl=`${origin}?role=player&room=${currentRoom}`;
   const adminUrl=`${origin}?role=admin&room=${currentRoom}`;
   $("copyPlayerLink").onclick=()=>navigator.clipboard.writeText(playerUrl);
+  $("openScreen").onclick=()=>{const screenUrl=new URL("./pantalla.html",location.href);screenUrl.searchParams.set("room",currentRoom);window.open(screenUrl.href,"_blank");};
   qr($("playerQR"),playerUrl);qr($("adminQR"),adminUrl);
   onValue(roomRef(currentRoom,"state"),snap=>{state=snap.val()||{called:[]};renderAdmin();});
   onValue(roomRef(currentRoom,"players"),snap=>{players=snap.val()||{};renderAdmin();});
