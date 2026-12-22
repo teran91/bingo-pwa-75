@@ -44,7 +44,13 @@ function renderAdmin(){
   $("lastBall").textContent=ballLabel(called.at(-1));
   $("history").innerHTML=called.slice(-15).reverse().map(n=>`<span class="chip">${ballLabel(n)}</span>`).join("")||'<span class="muted">Aún no han salido bolitas</span>';
   for(let n=1;n<=75;n++)$(`ball-${n}`)?.classList.toggle("called",called.includes(n));
-  $("playerCount").textContent=Object.keys(players).length;
+  const participantTotal=Object.keys(players).length;
+  const cardTotal=Object.values(players).reduce((sum,p)=>sum+(Array.isArray(p.cards)?p.cards.length:0),0);
+  $("playerCount").textContent=participantTotal;
+  if($("liveParticipants"))$("liveParticipants").textContent=participantTotal;
+  if($("liveCards"))$("liveCards").textContent=cardTotal;
+  if($("liveCalled"))$("liveCalled").textContent=`${called.length} / 75`;
+  if($("liveRemaining"))$("liveRemaining").textContent=75-called.length;
   renderClaims();
   renderWinners();
   renderGameResults();
