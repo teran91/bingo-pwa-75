@@ -174,7 +174,7 @@ async function reviewClaim(playerId,index,status){
 async function createRoom(){
   if(!auth.currentUser || auth.currentUser.email?.toLowerCase()!==ADMIN_EMAIL){throw new Error("Inicia sesión con la cuenta autorizada de administración.");}
   const code=makeRoomCode();currentRoom=code;isAdmin=true;
-  await set(roomRef(code),{meta:{adminUid:uid,createdAt:Date.now(),status:"waiting"},state:{called:[],history:[],mode:"Cartón Lleno (Bingo)",game:1,updatedAt:Date.now()},players:{}});
+  await set(roomRef(code),{meta:{adminUid:uid,createdAt:Date.now(),status:"waiting"},state:{called:[],history:[],mode:"Cartón Lleno (Bingo)",game:1,displayMode:"waiting",updatedAt:Date.now()},players:{}});
   history.replaceState({}, "", `?role=admin&room=${code}`);
   await openAdmin();
 }
@@ -199,6 +199,19 @@ async function openAdmin(){
   const adminUrl=`${origin}?role=admin&room=${currentRoom}`;
   $("copyPlayerLink").onclick=()=>navigator.clipboard.writeText(playerUrl);
   $("openScreen").onclick=()=>{const screenUrl=new URL("./pantalla.html",location.href);screenUrl.searchParams.set("room",currentRoom);window.open(screenUrl.href,"_blank");};
+  $("showWaiting").onclick=()=>update(roomRef(currentRoom,"state"),{displayMode:"waiting",updatedAt:Date.now()});
+  $("showGame").onclick=()=>update(roomRef(currentRoom,"state"),{displayMode:"game",updatedAt:Date.now()});
+  $("finishBingo").onclick=async()=>{
+    if(!confirm("¿Mostrar la pantalla de bingo finalizado en el televisor?"))return;
+    stopAuto();
+    const gameNumber=Number(state.game||1);
+    const allWinners=Array.isArray(state.winners)?state.winners:[];
+    const gameWinners=allWinners.filter(w=>Number(w.game||1)===gameNumber);
+    const result={game:gameNumber,playerCount:Object.keys(players).length,calledCount:(state.called||[]).length,winners:gameWinners,finishedAt:Date.now()};
+    const results=Array.isArray(state.results)?state.results:[];
+    const savedResults=results.some(r=>Number(r.game)===gameNumber)?results:[...results,result];
+    await update(roomRef(currentRoom,"state"),{results:savedResults,displayMode:"finished",updatedAt:Date.now()});
+  };
   qr($("playerQR"),playerUrl);qr($("adminQR"),adminUrl);
   onValue(roomRef(currentRoom,"state"),snap=>{state=snap.val()||{called:[]};renderAdmin();});
   onValue(roomRef(currentRoom,"players"),snap=>{players=snap.val()||{};renderAdmin();});
@@ -227,7 +240,7 @@ async function openAdmin(){
     if(!results.some(r=>Number(r.game)===gameNumber)){
       await update(roomRef(currentRoom,"state"),{results:[...results,result]});
     }
-    await update(roomRef(currentRoom,"state"),{called:[],history:[],game:gameNumber+1,updatedAt:Date.now()});
+    await update(roomRef(currentRoom,"state"),{called:[],history:[],game:gameNumber+1,displayMode:"waiting",updatedAt:Date.now()});
   };
 }
 function stopAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null;}const btn=$("auto");if(btn)btn.textContent="▶ Automático";}
@@ -247,7 +260,7 @@ async function drawOne(){
   if(!left.length){if(autoTimer){clearInterval(autoTimer);autoTimer=null;}$("auto").textContent="▶ Automático";return;}
   const n=left[Math.floor(Math.random()*left.length)];
   const next=[...current,n];
-  await update(roomRef(currentRoom,"state"),{called:next,history:next,updatedAt:Date.now()});
+  await update(roomRef(currentRoom,"state"),{called:next,history:next,displayMode:"game",updatedAt:Date.now()});
   speak(n);
 }
 function qr(img,url){img.src=`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(url)}`;}
