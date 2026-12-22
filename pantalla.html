@@ -52,6 +52,34 @@ body{padding:clamp(7px,1vw,16px)}
 .last.pop{animation:lastBallPop .55s cubic-bezier(.22,1,.36,1)}
 @keyframes calledPop{0%{transform:scale(.84)}55%{transform:scale(1.13)}100%{transform:scale(1)}}
 @keyframes lastBallPop{0%{transform:scale(1);box-shadow:0 0 22px #ff980066}35%{transform:scale(1.13);box-shadow:0 0 42px #ffc107}100%{transform:scale(1);box-shadow:0 0 22px #ff980066}}
+
+/* Pantallas de espera y cierre */
+.screen-state{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;text-align:center;padding:4vw;overflow:hidden;background:radial-gradient(circle at 50% 30%,#1e4b80 0,#0b1b39 48%,#020817 100%)}
+.screen-state.show{display:flex;animation:reveal .65s ease-out}
+.screen-state:before,.screen-state:after{content:"";position:absolute;width:55vw;height:55vw;border:1px solid #facc1533;border-radius:50%;animation:ringPulse 7s ease-in-out infinite}
+.screen-state:after{width:75vw;height:75vw;animation-delay:1.4s}
+@keyframes ringPulse{0%,100%{transform:scale(.88);opacity:.18}50%{transform:scale(1.08);opacity:.55}}
+.screen-state-card{position:relative;z-index:1;width:min(1450px,96vw);max-height:94vh;overflow:auto;border:3px solid #facc15;border-radius:34px;padding:clamp(22px,4vw,58px);background:#071426eF;box-shadow:0 0 65px #facc1544}
+.animated-bingo{display:flex;justify-content:center;gap:clamp(3px,1vw,14px);margin:0 auto clamp(12px,2vw,24px);perspective:900px}
+.animated-bingo span{display:inline-grid;place-items:center;width:clamp(48px,10vw,140px);aspect-ratio:1;border-radius:clamp(10px,1.5vw,22px);font-size:clamp(2.5rem,8vw,7rem);font-weight:1000;color:#fff7cc;background:linear-gradient(145deg,#1e40af,#0f172a 55%,#1d4ed8);border:2px solid #facc15;box-shadow:0 8px 22px #0008,0 0 24px #f59e0b55;text-shadow:0 3px 12px #f59e0b;animation:bingoLetter 2.8s ease-in-out infinite}
+.animated-bingo span:nth-child(2){animation-delay:.14s}.animated-bingo span:nth-child(3){animation-delay:.28s}.animated-bingo span:nth-child(4){animation-delay:.42s}.animated-bingo span:nth-child(5){animation-delay:.56s}
+@keyframes bingoLetter{0%,100%{transform:translateY(0) rotateY(0) scale(1);filter:brightness(1)}45%{transform:translateY(-16px) rotateY(18deg) scale(1.09);filter:brightness(1.5)}70%{transform:translateY(0) rotateY(0) scale(1)}}
+.screen-kicker{font-size:clamp(1.1rem,2.8vw,2.4rem);font-weight:950;letter-spacing:.14em;color:#fde68a;text-transform:uppercase}
+.screen-heading{font-size:clamp(1.7rem,4vw,3.7rem);font-weight:1000;line-height:1.08;margin:12px 0;color:#fff;text-shadow:0 0 24px #60a5fa66}
+.screen-copy{font-size:clamp(1rem,2vw,1.7rem);color:#cbd5e1;margin:10px auto 22px}
+.wait-layout{display:grid;grid-template-columns:1fr auto;gap:clamp(18px,4vw,55px);align-items:center;text-align:left;margin-top:20px}
+.wait-qr{width:clamp(180px,24vw,330px);aspect-ratio:1;object-fit:contain;background:white;padding:12px;border-radius:18px;box-shadow:0 0 35px #facc1566}
+.wait-instructions{font-size:clamp(1.1rem,2.4vw,2rem);font-weight:800;line-height:1.45;color:#e2e8f0}
+.wait-room{display:inline-block;margin-top:15px;padding:9px 18px;border:1px solid #facc15;border-radius:999px;color:#fde68a;font-size:clamp(1rem,1.8vw,1.4rem);font-weight:900;letter-spacing:.12em}
+.finish-stats{display:flex;justify-content:center;gap:clamp(12px,3vw,36px);flex-wrap:wrap;margin:22px 0}
+.finish-stat{min-width:150px;padding:14px 22px;border-radius:16px;background:#102b4c;border:1px solid #60a5fa55}
+.finish-stat b{display:block;font-size:clamp(2rem,4vw,3.5rem);color:#fde047}
+.finish-stat span{font-size:clamp(.8rem,1.3vw,1.1rem);color:#cbd5e1;font-weight:800;text-transform:uppercase}
+.finish-winners{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.finish-winner{padding:10px 16px;border-radius:12px;background:#123322;border:1px solid #4ade80;color:#dcfce7;font-size:clamp(1rem,1.8vw,1.5rem);font-weight:850}
+@media(max-width:700px){.wait-layout{grid-template-columns:1fr;text-align:center}.wait-qr{margin:auto}.screen-state-card{padding:20px}}
+@media(prefers-reduced-motion:reduce){.screen-state:before,.screen-state:after,.animated-bingo span{animation:none!important}}
+
 @media(prefers-reduced-motion:reduce){.cell,.last,.letter span{animation:none!important;transition:none!important}}
 
 .roulette-live{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;text-align:center;padding:3vw;background:radial-gradient(circle at 50% 35%,#31205c 0,#10132d 55%,#020817 100%)}.roulette-live.show{display:flex;animation:reveal .35s ease-out}.roulette-live-card{width:min(1250px,96vw);max-height:94vh;overflow:auto;border:3px solid #c084fc;border-radius:28px;padding:clamp(16px,3vw,38px);background:#090f25f2;box-shadow:0 0 65px #9333ea66}.roulette-live-title{font-size:clamp(1.5rem,3.5vw,3rem);font-weight:1000;color:#e9d5ff;margin-bottom:12px}.roulette-live-wheel-wrap{position:relative;width:min(58vh,58vw,520px);aspect-ratio:1;margin:0 auto 14px}.roulette-live-pointer{position:absolute;z-index:2;top:-9px;left:50%;transform:translateX(-50%);border-left:18px solid transparent;border-right:18px solid transparent;border-top:34px solid #fde047;filter:drop-shadow(0 4px 6px #000)}#rouletteLiveWheel{width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 5px #f59e0b,0 0 32px #000b;transform:rotate(0rad)}.roulette-live-names{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px auto;color:#e2e8f0;font-size:clamp(.8rem,1.5vw,1.2rem)}.roulette-live-name{padding:6px 12px;border:1px solid #a78bfa66;border-radius:999px;background:#312e8144}.roulette-live-result{font-size:clamp(1.8rem,5vw,4.5rem);font-weight:1000;color:#fde047;text-shadow:0 0 24px #f59e0b99;margin-top:14px}.roulette-live-result.hidden{display:none}
@@ -72,6 +100,19 @@ body{padding:clamp(7px,1vw,16px)}
 </div>
 <div class="winner-overlay" id="winnerOverlay" role="alert" aria-live="assertive"><div class="winner-content"><div class="trophy">🏆</div><div class="winner-kicker">¡TENEMOS GANADOR!</div><div class="winner-name" id="winnerName">GANADOR</div><div class="winner-mode" id="winnerMode"></div><div class="winner-game" id="winnerGame"></div></div></div>
 <div class="roulette-live" id="rouletteLive"><div class="roulette-live-card"><div class="roulette-live-title">🎡 RULETA DE DESEMPATE</div><div class="roulette-live-wheel-wrap"><div class="roulette-live-pointer"></div><canvas id="rouletteLiveWheel" width="600" height="600"></canvas></div><div class="roulette-live-names" id="rouletteLiveNames"></div><div class="roulette-live-result hidden" id="rouletteLiveResult"></div></div></div>
+
+<div class="screen-state" id="waitingScreen"><div class="screen-state-card">
+<div class="animated-bingo" aria-label="BINGO"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
+<div class="screen-kicker">¡PREPÁRATE PARA JUGAR!</div><h1 class="screen-heading">Escanea el código QR y recibe tus cartones</h1>
+<div class="wait-layout"><div class="wait-instructions">1. Abre la cámara de tu teléfono.<br>2. Escanea el código QR.<br>3. Ingresa tu nombre y espera tus cartones.<div class="wait-room" id="waitRoom">SALA -----</div></div><img class="wait-qr" id="waitQR" alt="Código QR para ingresar al bingo"></div>
+<div class="screen-copy">¡La diversión está por comenzar!</div></div></div>
+<div class="screen-state" id="finishedScreen"><div class="screen-state-card">
+<div class="animated-bingo" aria-label="BINGO"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
+<div class="screen-kicker">¡GRACIAS POR PARTICIPAR!</div><h1 class="screen-heading">BINGO FINALIZADO</h1>
+<div class="screen-copy" id="finishedSubtitle">La partida ha llegado a su fin.</div>
+<div class="finish-stats"><div class="finish-stat"><b id="finishGame">#1</b><span>Partida</span></div><div class="finish-stat"><b id="finishPlayers">0</b><span>Participantes</span></div><div class="finish-stat"><b id="finishBalls">0</b><span>Bolitas sorteadas</span></div></div>
+<div class="screen-kicker">GANADORES</div><div class="finish-winners" id="finishWinners"><span class="finish-winner">¡Gracias por jugar!</span></div>
+</div></div>
 <div class="status" id="status">Conectando…</div><div class="event-overlay" id="eventOverlay"><div class="event-card"><div style="font-size:clamp(3rem,8vw,7rem)">🎉🏆🎉</div><div class="event-title" id="eventTitle">¡BINGO!</div><div class="event-sub" id="eventSub">¡FELICITACIONES!</div></div></div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -102,6 +143,26 @@ function showLiveRoulette(event){const overlay=document.getElementById("roulette
 
 function showState(s){
  const called=Array.isArray(s.called)?s.called:[],game=Number(s.game||1);
+ const displayMode=s.displayMode||"game";
+ const waiting=document.getElementById("waitingScreen"),finished=document.getElementById("finishedScreen");
+ waiting.classList.toggle("show",displayMode==="waiting");
+ finished.classList.toggle("show",displayMode==="finished");
+ document.querySelector(".app").style.visibility=displayMode==="game"?"visible":"hidden";
+ document.getElementById("status").style.display=displayMode==="game"?"block":"none";
+ if(displayMode==="waiting"){
+   const playerUrl=new URL("./index.html",location.href);playerUrl.searchParams.set("role","player");playerUrl.searchParams.set("room",room);
+   document.getElementById("waitQR").src="https://api.qrserver.com/v1/create-qr-code/?size=420x420&data="+encodeURIComponent(playerUrl.href);
+   document.getElementById("waitRoom").textContent="SALA "+room;
+ }
+ if(displayMode==="finished"){
+   const results=Array.isArray(s.results)?s.results:[];
+   const result=results.find(r=>Number(r.game)===game)||{game,playerCount:0,calledCount:called.length,winners:(Array.isArray(s.winners)?s.winners:[]).filter(w=>Number(w.game||1)===game)};
+   document.getElementById("finishGame").textContent="#"+game;
+   document.getElementById("finishPlayers").textContent=Number(result.playerCount||0);
+   document.getElementById("finishBalls").textContent=Number(result.calledCount||called.length);
+   const finalWinners=Array.isArray(result.winners)?result.winners:[];
+   document.getElementById("finishWinners").innerHTML=finalWinners.length?finalWinners.map(w=>'<span class="finish-winner">🏆 '+escapeHtml(w.playerName||"Jugador")+' · '+escapeHtml(w.mode||"Premio")+'</span>').join(""):'<span class="finish-winner">¡Gracias a todos los participantes!</span>';
+ }
  if(s.celebration?.id&&s.celebration.id!==lastCelebrationId){lastCelebrationId=s.celebration.id;const age=Date.now()-Number(s.celebration.at||0);if(Number(s.celebration.game||game)===game&&age<30000)showEvent("¡BINGO!","¡FELICITACIONES!");}
  if(s.roulette?.id&&s.roulette.id!==lastRouletteId){lastRouletteId=s.roulette.id;const age=Date.now()-Number(s.roulette.at||0);if(Number(s.roulette.game||game)===game&&age<120000)showLiveRoulette(s.roulette);}
  document.getElementById("game").textContent="PARTIDA #"+game+" · "+(s.mode||"Cartón Lleno (Bingo)");
