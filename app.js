@@ -235,7 +235,7 @@ async function openAdmin(){
   const playerUrl=`${baseUrl}?role=player&room=${currentRoom}`;
   const adminUrl=`${baseUrl}admin.html?role=admin&room=${currentRoom}`;
   $("copyPlayerLink").onclick=()=>navigator.clipboard.writeText(playerUrl);
-  $("openScreen").onclick=()=>{const screenUrl=new URL("./pantalla.html",location.href);screenUrl.searchParams.set("room",currentRoom);window.open(screenUrl.href,"_blank");};
+  $("openScreen").onclick=()=>{const screenUrl=new URL("./pantalla.html",location.href);screenUrl.searchParams.set("room",currentRoom);const screenWindow=window.open(screenUrl.href,"_blank","noopener,noreferrer");if(!screenWindow){$("connection").textContent="El navegador bloqueó la nueva pestaña. Permite ventanas emergentes para este sitio."; }};
   const changeScreenMode=async(mode,label)=>{
     try{
       await set(roomRef(currentRoom,"state/displayMode"),mode);
