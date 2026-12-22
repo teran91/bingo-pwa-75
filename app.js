@@ -418,9 +418,10 @@ async function joinAsPlayer(){
     button.disabled=true;button.textContent="Ingresando…";
     try{
       const previous=(await get(roomRef(currentRoom,`players/${uid}`))).val()||{};
-      const playerRecord={...previous,name,claims:previous.claims||[],joinedAt:previous.joinedAt||Date.now()};
-      if(!previous.cards)delete playerRecord.cards;
-      await set(roomRef(currentRoom,`players/${uid}`),playerRecord);
+      await update(roomRef(currentRoom,`players/${uid}`),{
+        name,
+        joinedAt:previous.joinedAt||Date.now()
+      });
       startPlayerPresence();
       $("playerGame").classList.remove("hidden");$("playerStatus").textContent="Conectado";
       onValue(roomRef(currentRoom,"state"),s=>{state=s.val()||{called:[]};renderPlayer();});
