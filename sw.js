@@ -1,4 +1,4 @@
-const CACHE = "bingo-pwa-75-v10";
+const CACHE = "bingo-pwa-75-v11";
 const CORE = ["./", "./index.html", "./pantalla.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icon-192.svg", "./icon-512.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)));
