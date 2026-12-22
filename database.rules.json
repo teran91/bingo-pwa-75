@@ -27,13 +27,16 @@
           ".read": "auth != null && (auth.token.email === 'teran91_2000@hotmail.com' || root.child('rooms').child($room).child('meta').child('adminUid').val() === auth.uid || root.child('rooms').child($room).child('meta').child('admins').child(auth.uid).val() === true)",
           "$uid": {
             ".read": "auth != null && (auth.uid === $uid || auth.token.email === 'teran91_2000@hotmail.com' || root.child('rooms').child($room).child('meta').child('adminUid').val() === auth.uid || root.child('rooms').child($room).child('meta').child('admins').child(auth.uid).val() === true)",
-            ".write": "auth != null && (auth.token.email === 'teran91_2000@hotmail.com' || (auth.uid === $uid && newData.child('cards').val() === data.child('cards').val()) || root.child('rooms').child($room).child('meta').child('adminUid').val() === auth.uid || root.child('rooms').child($room).child('meta').child('admins').child(auth.uid).val() === true)",
+            ".write": "auth != null && (auth.uid === $uid || auth.token.email === 'teran91_2000@hotmail.com' || root.child('rooms').child($room).child('meta').child('adminUid').val() === auth.uid || root.child('rooms').child($room).child('meta').child('admins').child(auth.uid).val() === true)",
             "claims": {
               "$claimIndex": {
                 "status": {
                   ".validate": "auth != null && (auth.token.email === 'teran91_2000@hotmail.com' || root.child('rooms').child($room).child('meta').child('adminUid').val() === auth.uid || root.child('rooms').child($room).child('meta').child('admins').child(auth.uid).val() === true || newData.val() === 'pending')"
                 }
               }
+            },
+            "cards": {
+              ".validate": "auth != null && (auth.token.email === 'teran91_2000@hotmail.com' || root.child('rooms').child($room).child('meta').child('adminUid').val() === auth.uid || root.child('rooms').child($room).child('meta').child('admins').child(auth.uid).val() === true || (auth.uid === $uid && newData.val() === data.val()))"
             }
           }
         },
