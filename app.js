@@ -28,12 +28,32 @@ function randomCard(){
 }
 function ballLabel(n){return n ? `${letters[Math.floor((n-1)/15)]} ${n}` : "--";}
 function speak(n){if(!voiceOn||!window.speechSynthesis)return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(`${letters[Math.floor((n-1)/15)]}, ${n}`);u.lang="es-ES";u.rate=.95;window.speechSynthesis.speak(u);}
+
 function drawBoard(){
-  const el=$("board");el.innerHTML="";
-  for(let r=0;r<5;r++){
-    const h=document.createElement("div");h.className="cell head";h.textContent=letters[r];el.append(h);
-    for(let c=1;c<=15;c++){const n=r*15+c,d=document.createElement("div");d.className="cell";d.id=`ball-${n}`;d.textContent=n;el.append(d);}
+  const el = $("board");
+  el.innerHTML = "";
+
+  // Primero se muestran los encabezados B-I-N-G-O
+  letters.forEach(letter => {
+    const h = document.createElement("div");
+    h.className = "cell head";
+    h.textContent = letter;
+    el.append(h);
+  });
+
+  // Después se ordenan los números por filas y columnas
+  for(let r = 0; r < 15; r++){
+    for(let c = 0; c < 5; c++){
+      const n = c * 15 + r + 1;
+      const d = document.createElement("div");
+      d.className = "cell";
+      d.id = `ball-${n}`;
+      d.textContent = n;
+      el.append(d);
+    }
   }
+}
+
 }
 function renderAdmin(){
   const called=state.called||[];
