@@ -31,7 +31,7 @@
             "claims": {
               "$claimIndex": {
                 "status": {
-                  ".validate": "auth != null && (auth.token.email === 'teran91_2000@hotmail.com' || root.child('rooms').child($room).child('meta').child('adminUid').val() === auth.uid || root.child('rooms').child($room).child('meta').child('admins').child(auth.uid).val() === true || newData.val() === 'pending')"
+                  ".validate": "auth != null && (newData.val() === data.val() || newData.val() === 'pending' || auth.token.email === 'teran91_2000@hotmail.com' || root.child('rooms').child($room).child('meta').child('adminUid').val() === auth.uid || root.child('rooms').child($room).child('meta').child('admins').child(auth.uid).val() === true)"
                 }
               }
             },
