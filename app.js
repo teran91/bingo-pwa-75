@@ -199,8 +199,17 @@ async function openAdmin(){
   const adminUrl=`${origin}?role=admin&room=${currentRoom}`;
   $("copyPlayerLink").onclick=()=>navigator.clipboard.writeText(playerUrl);
   $("openScreen").onclick=()=>{const screenUrl=new URL("./pantalla.html",location.href);screenUrl.searchParams.set("room",currentRoom);window.open(screenUrl.href,"_blank");};
-  $("showWaiting").onclick=()=>update(roomRef(currentRoom,"state"),{displayMode:"waiting",updatedAt:Date.now()});
-  $("showGame").onclick=()=>update(roomRef(currentRoom,"state"),{displayMode:"game",updatedAt:Date.now()});
+  const changeScreenMode=async(mode,label)=>{
+    try{
+      await set(roomRef(currentRoom,"state/displayMode"),mode);
+      $("connection").textContent=label+" · enviado";
+    }catch(error){
+      $("connection").textContent="Error al cambiar pantalla: "+error.message;
+    }
+  };
+  $("showWaiting").onclick=()=>changeScreenMode("waiting","Pantalla de espera");
+  $("showGame").onclick=()=>changeScreenMode("game","Tablero");
+
   $("finishBingo").onclick=async()=>{
     if(!confirm("¿Mostrar la pantalla de bingo finalizado en el televisor?"))return;
     stopAuto();
