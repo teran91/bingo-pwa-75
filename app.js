@@ -234,6 +234,8 @@ function renderClaims(){
   }else if(notice){notice.remove();}
 
   const bingoClaims=entries.filter(({c})=>c.status==="pending"&&c.mode==="Cartón Lleno (Bingo)"&&Number(c.game||1)===Number(state.game||1));
+  // Un reclamo de Cartón Lleno pendiente mantiene detenido el sorteo automático.
+  if(bingoClaims.length)stopAuto();
   const newBingoClaims=bingoClaims.filter(({c})=>!c.continuedAt);
   let bingoNotice=$("bingoWinNotice");
   if(newBingoClaims.length){
@@ -555,7 +557,28 @@ async function openAdmin(){
   };
 }
 function stopAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null;}const btn=$("auto");if(btn)btn.textContent="▶ Automático";}
-function toggleAuto(){if(!isAdmin||!currentRoom)return;if(autoTimer){stopAuto();return;}drawOne();if((state.called||[]).length<75){autoTimer=setInterval(()=>{if((state.called||[]).length>=75){stopAuto();return;}drawOne();},5000);$("auto").textContent="⏸ Pausar automático";}}
+function hasPendingBingoClaims(){
+  const game=Number(state.game||1);
+  return Object.values(players||{}).some(player=>(player.claims||[]).some(claim=>claim.status==="pending"&&claim.mode==="Cartón Lleno (Bingo)"&&Number(claim.game||1)===game));
+}
+function toggleAuto(){
+  if(!isAdmin||!currentRoom)return;
+  if(autoTimer){stopAuto();return;}
+  if(hasPendingBingoClaims()){
+    stopAuto();
+    alert("El sorteo automático está pausado porque hay uno o más reclamos de Cartón Lleno pendientes. Resuelve quién será el ganador final para poder reanudarlo.");
+    return;
+  }
+  drawOne();
+  if((state.called||[]).length<75){
+    autoTimer=setInterval(()=>{
+      if(hasPendingBingoClaims()){stopAuto();return;}
+      if((state.called||[]).length>=75){stopAuto();return;}
+      drawOne();
+    },5000);
+    $("auto").textContent="⏸ Pausar automático";
+  }
+}
 function toggleVoice(){voiceOn=!voiceOn;$("voice").textContent=voiceOn?"🔊 Voz activada":"🔇 Voz desactivada";}
 async function triggerCelebration(){if(!isAdmin||!currentRoom)return;stopAuto();await update(roomRef(currentRoom,"state"),{celebration:{id:crypto.randomUUID(),type:"bingo",game:Number(state.game||1),at:Date.now()}});}
 function openRoulette(){if(!isAdmin)return;stopAuto();$("rouletteModal").classList.add("open");renderRoulette();}
