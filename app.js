@@ -717,6 +717,27 @@ function patternWon(card,called,mode){
   if(mode==="Marco / Orilla")return [[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[2,0],[3,0],[4,0],[1,4],[2,4],[3,4],[4,4],[4,1],[4,2],[4,3]].every(([r,c])=>has(r,c));
   return false;
 }
+function winningPatternIndices(card,mode){
+  const a=card?.numbers||[],called=state.called||[],has=i=>a[Math.floor(i/5)]?.[i%5]===0||called.includes(a[Math.floor(i/5)]?.[i%5]);
+  const row=r=>Array.from({length:5},(_,c)=>r*5+c),col=c=>Array.from({length:5},(_,r)=>r*5+c);
+  const diagA=[0,6,12,18,24],diagB=[4,8,12,16,20],corners=[0,4,20,24];
+  if(mode==="Juego Libre")return (state.juegoLibre?.pattern||[]).map((v,i)=>v?i:-1).filter(i=>i>=0);
+  if(mode==="Cartón Lleno (Bingo)")return Array.from({length:25},(_,i)=>i);
+  if(mode==="Línea Horizontal")return Array.from({length:5},(_,r)=>row(r)).find(cells=>cells.every(has))||[];
+  if(mode==="Doble Línea Horizontal")return Array.from({length:5},(_,r)=>row(r)).filter(cells=>cells.every(has)).flat();
+  if(mode==="Línea Vertical")return Array.from({length:5},(_,c)=>col(c)).find(cells=>cells.every(has))||[];
+  if(mode==="Diagonal")return diagA.every(has)?diagA:diagB.every(has)?diagB:[];
+  if(mode==="Cuatro Esquinas")return corners.every(has)?corners:[];
+  if(mode==="Letra X")return [...new Set([...diagA,...diagB])];
+  if(mode==="Marco / Orilla")return [0,1,2,3,4,5,9,10,14,15,19,20,21,22,23,24];
+  return [];
+}
+function ensurePlayerWinnerStyles(){
+  if(document.getElementById("playerWinnerHighlightStyles"))return;
+  const style=document.createElement("style");style.id="playerWinnerHighlightStyles";
+  style.textContent=`.bcard.player-winner-card{position:relative;border:3px solid #facc15!important;box-shadow:0 0 0 5px #facc1533,0 0 30px #f59e0b99,0 16px 38px #0009!important;animation:playerWinnerCardGlow 1.8s ease-in-out infinite alternate}.player-winner-ribbon{display:block;margin:8px 0;padding:9px 12px;border:1px solid #fde68a;border-radius:10px;background:linear-gradient(110deg,#854d0e,#422006);color:#fff7cc;text-align:center;font-weight:1000;letter-spacing:.04em}.bcard .num.winning-pattern{position:relative;z-index:1;background:linear-gradient(145deg,#fef08a,#facc15 55%,#d97706)!important;color:#422006!important;border:2px solid #fff7ae!important;box-shadow:inset 0 0 0 2px #f59e0b66,0 0 14px #facc15aa!important;transform:scale(1.035)}.bcard .num.winning-pattern.free{background:linear-gradient(145deg,#fde68a,#f59e0b)!important;color:#422006!important}.bcard .num.winning-pattern:after{content:"✓";position:absolute;top:2px;right:5px;font-size:.7em;color:#422006}@keyframes playerWinnerCardGlow{from{filter:brightness(1)}to{filter:brightness(1.12);box-shadow:0 0 0 6px #facc1544,0 0 38px #f59e0bcc,0 16px 38px #0009!important}}@media(prefers-reduced-motion:reduce){.bcard.player-winner-card{animation:none!important}}`;
+  document.head.append(style);
+}
 function startPlayerPresence(){
   if(presenceListener)presenceListener();
   const connectedRef=ref(db,".info/connected");
@@ -800,27 +821,33 @@ function renderPlayer(){
   renderFreeGamePlayerNotice();
   $("playerHistory").innerHTML=called.slice(-10).reverse().map(n=>`<span class="chip">${ballLabel(n)}</span>`).join("");
   const area=$("myCards");area.innerHTML="";
+  const currentGame=Number(state.game||1),confirmedWinners=(Array.isArray(state.winners)?state.winners:[]).filter(w=>String(w.playerId||"")===String(uid)&&Number(w.game||1)===currentGame);
   cardsForPlayer.forEach((card,index)=>{
-    const wrap=document.createElement("article");wrap.className="bcard";
+    const winner=confirmedWinners.find(w=>String(w.cardId)===String(card.id));
+    const winningCells=winner?new Set(winningPatternIndices(card,winner.mode)):new Set();
+    if(winner)ensurePlayerWinnerStyles();
+    const wrap=document.createElement("article");wrap.className="bcard"+(winner?" player-winner-card":"");
     const title=document.createElement("div");title.innerHTML=`<b>Cartón ${index+1}</b> <span style="float:right;color:#64748b">N.º ${card.id}</span>`;
     const lettersEl=document.createElement("div");lettersEl.className="btitle";lettersEl.innerHTML=letters.map(x=>`<span>${x}</span>`).join("");
     const grid=document.createElement("div");grid.className="numbers";
     card.numbers.flat().forEach((n,i)=>{
-      const el=document.createElement("div");el.className="num"+(n===0?" free":"")+(n===0||called.includes(n)?" marked":"");el.textContent=n===0?"LIBRE":n;
+      const el=document.createElement("div");el.className="num"+(n===0?" free":"")+(n===0||called.includes(n)?" marked":"")+(winningCells.has(i)?" winning-pattern":"");el.textContent=n===0?"LIBRE":n;
       grid.append(el);
     });
-    const mode=state.mode||"Cartón Lleno (Bingo)", game=Number(state.game||1);
+    const mode=state.mode||"Cartón Lleno (Bingo)", game=currentGame;
     const activeStage=(state.binguitos?.enabled&&state.binguitos?.status==="active")?(state.binguitos.patterns||[])[Number(state.binguitos.currentIndex)||0]:null;
     const claimRecord=playerClaims.find(c=>c.cardId===card.id&&c.mode===mode&&Number(c.game||1)===game&&(!activeStage||c.binguitoStageId===activeStage.id));
     const binguitoClosed=state.binguitos?.enabled&&state.binguitos?.status==="between"&&mode!=="Cartón Lleno (Bingo)";
     const alreadyClaimed=!!claimRecord;
     const claim=document.createElement("button");claim.className="gold claim";
-    claim.textContent=!claimRecord?"Reclamar premio":claimRecord.status==="approved"?"🏆 GANADOR CONFIRMADO":claimRecord.status==="rejected"?"Solicitud rechazada":"Solicitud enviada";
-    claim.disabled=alreadyClaimed||binguitoClosed;
+    claim.textContent=winner?"🏆 GANADOR CONFIRMADO":!claimRecord?"Reclamar premio":claimRecord.status==="approved"?"🏆 GANADOR CONFIRMADO":claimRecord.status==="rejected"?"Solicitud rechazada":"Solicitud enviada";
+    claim.disabled=alreadyClaimed||!!winner||binguitoClosed;
     if(binguitoClosed)claim.textContent="Binguito finalizado";
     claim.onclick=()=>sendClaim(card,false);
-    wrap.append(title,lettersEl,grid,claim);area.append(wrap);
-    if(!alreadyClaimed&&patternWon(card,called,mode))sendClaim(card,true).catch(e=>console.error("No se pudo enviar el reclamo automático:",e));
+    wrap.append(title,lettersEl,grid);
+    if(winner){const ribbon=document.createElement("div");ribbon.className="player-winner-ribbon";ribbon.textContent="🏆 CARTÓN GANADOR · "+(winner.mode||"Premio");wrap.append(ribbon);}
+    wrap.append(claim);area.append(wrap);
+    if(!alreadyClaimed&&!winner&&patternWon(card,called,mode))sendClaim(card,true).catch(e=>console.error("No se pudo enviar el reclamo automático:",e));
   });
 }
 async function sendClaim(card,automatic=false){
