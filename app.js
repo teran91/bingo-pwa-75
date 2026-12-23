@@ -512,12 +512,22 @@ async function reviewClaim(playerId,index,status){
     if(cfg.enabled&&cfg.status==="active"&&current&&claim.mode===current.mode)await update(roomRef(currentRoom,"state"),{binguitos:{...cfg,status:"between",winnerClaimId:winner.claimId,winnerAt:Date.now()},updatedAt:Date.now()});
   }
 }
-async function createRoom(){
+function emptyRoomData(){
+  return {meta:{adminUid:uid,createdAt:Date.now(),status:"waiting"},state:{called:[],history:[],mode:"Cartón Lleno (Bingo)",game:1,displayMode:"waiting",binguitos:{enabled:false,patterns:[],currentIndex:0,status:"inactive"},updatedAt:Date.now()},players:{}};
+}
+async function createRoomWithCode(code){
   if(!auth.currentUser || auth.currentUser.email?.toLowerCase()!==ADMIN_EMAIL){throw new Error("Inicia sesión con la cuenta autorizada de administración.");}
-  const code=makeRoomCode();currentRoom=code;isAdmin=true;
-  await set(roomRef(code),{meta:{adminUid:uid,createdAt:Date.now(),status:"waiting"},state:{called:[],history:[],mode:"Cartón Lleno (Bingo)",game:1,displayMode:"waiting",binguitos:{enabled:false,patterns:[],currentIndex:0,status:"inactive"},updatedAt:Date.now()},players:{}});
+  const result=await runTransaction(roomRef(code),current=>current===null?emptyRoomData():undefined);
+  if(!result.committed)throw new Error("Ese código ya está ocupado. Elige otro código para la sala.");
+  currentRoom=code;isAdmin=true;
   history.replaceState({}, "", `./${adminPageFile}?role=admin&room=${code}`);
   await openAdmin();
+}
+async function createRoom(){await createRoomWithCode(makeRoomCode());}
+async function createManualRoom(){
+  const field=$("manualRoomCode"),code=(field?.value||"").trim().toUpperCase();
+  if(!/^[A-Z0-9]{4,8}$/.test(code)){statusHome("El código debe tener entre 4 y 8 caracteres y contener solo letras y números.");field?.focus();return;}
+  await createRoomWithCode(code);
 }
 async function openAdmin(){
   isAdmin=true;show("admin");$("adminRoomLabel").textContent=currentRoom;drawBoard();
@@ -1024,6 +1034,13 @@ if($("createRoom"))$("createRoom").addEventListener("click",async()=>{
   if(!auth.currentUser||auth.currentUser.email?.toLowerCase()!==ADMIN_EMAIL){const m=$("loginStatus");m.classList.remove("hidden");m.textContent="Primero inicia sesión en Acceso de administración.";$("adminEmail").focus();return;}
   try{await createRoom();}catch(e){statusHome(e.message);}
 });
+if($("manualRoomCode"))$("manualRoomCode").addEventListener("input",e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8);});
+if($("createManualRoom"))$("createManualRoom").addEventListener("click",async()=>{
+  if(!auth.currentUser||auth.currentUser.email?.toLowerCase()!==ADMIN_EMAIL){const m=$("loginStatus");m.classList.remove("hidden");m.textContent="Primero inicia sesión en Acceso de administración.";$("adminEmail").focus();return;}
+  const b=$("createManualRoom");b.disabled=true;b.textContent="Creando sala…";
+  try{await createManualRoom();}catch(e){statusHome(e.message);}finally{b.disabled=false;b.textContent="✍️ Crear sala con este código";}
+});
+if($("manualRoomCode"))$("manualRoomCode").addEventListener("keydown",e=>{if(e.key==="Enter")$("createManualRoom")?.click();});
 $("openQrScanner")?.addEventListener("click",startQrScanner);
 $("closeQrScanner")?.addEventListener("click",stopQrScanner);
 $("qrScannerModal")?.addEventListener("click",event=>{if(event.target===$("qrScannerModal"))stopQrScanner();});
