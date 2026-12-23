@@ -130,7 +130,7 @@ function renderBinguitoPanel(){
 }
 async function addBinguitoPattern(){const cfg=state.binguitos||{patterns:[],currentIndex:0,status:"inactive"},mode=$("binguitoPattern").value,prize=$("binguitoPrize").value.trim(),patterns=[...(cfg.patterns||[])];if(cfg.status==="active"||cfg.status==="between")return;if(patterns.some(x=>x.mode===mode)){alert("Ese patrón ya está agregado.");return;}patterns.push({id:crypto.randomUUID(),mode,prize});await update(roomRef(currentRoom,"state"),{binguitos:{...cfg,enabled:true,patterns,currentIndex:0,status:"inactive"}});$("binguitoPrize").value="";}
 async function startBinguitoSequence(){const cfg=state.binguitos||{},patterns=cfg.patterns||[];if(!patterns.length){alert("Agrega al menos un Binguito.");return;}if(!confirm("¿Comenzar Binguitos? Se conservarán los cartones y los números sorteados."))return;stopAuto();await update(roomRef(currentRoom,"state"),{binguitos:{...cfg,enabled:true,currentIndex:0,status:"active",startedAt:Date.now()},mode:patterns[0].mode,displayMode:"game",updatedAt:Date.now()});}
-async function resolveBinguitoClaims(){const cfg=state.binguitos||{},current=(cfg.patterns||[])[Number(cfg.currentIndex)||0];if(cfg.status!=="active"){alert("No hay un Binguito activo.");return;}const candidates=[];Object.entries(players).forEach(([playerId,p])=>(p.claims||[]).forEach((claim,index)=>{if(claim.status==="pending"&&claim.mode===current?.mode&&Number(claim.game||1)===Number(state.game||1))candidates.push({playerId,index,claimId:claim.claimId,playerName:p.name||"Jugador",cardId:claim.cardId||""});}));if(!candidates.length){alert("Aún no hay reclamos pendientes para este Binguito.");return;}if(candidates.length===1){await reviewClaim(candidates[0].playerId,candidates[0].index,"approved");return;}rouletteBinguitoCandidates=candidates;rouletteNames=candidates.map(x=>x.playerName+" · Cartón "+x.cardId);$("rouletteResult").classList.add("hidden");openRoulette();renderRoulette();}
+async function resolveBinguitoClaims(){const cfg=state.binguitos||{},current=(cfg.patterns||[])[Number(cfg.currentIndex)||0];if(cfg.status!=="active"){alert("No hay un Binguito activo.");return;}const candidates=[];Object.entries(players).forEach(([playerId,p])=>(p.claims||[]).forEach((claim,index)=>{if(claim.status==="pending"&&claim.mode===current?.mode&&claim.binguitoStageId===current?.id&&Number(claim.game||1)===Number(state.game||1))candidates.push({playerId,index,claimId:claim.claimId,playerName:p.name||"Jugador",cardId:claim.cardId||""});}));if(!candidates.length){alert("Aún no hay reclamos pendientes para este Binguito.");return;}if(candidates.length===1){await reviewClaim(candidates[0].playerId,candidates[0].index,"approved");return;}rouletteBinguitoCandidates=candidates;rouletteNames=candidates.map(x=>x.playerName+" · Cartón "+x.cardId);$("rouletteResult").classList.add("hidden");openRoulette();renderRoulette();}
 async function advanceBinguito(){const cfg=state.binguitos||{},patterns=cfg.patterns||[];if(cfg.status!=="between")return;const next=Number(cfg.currentIndex||0)+1;if(next<patterns.length)await update(roomRef(currentRoom,"state"),{binguitos:{...cfg,currentIndex:next,status:"active"},mode:patterns[next].mode,updatedAt:Date.now()});else await update(roomRef(currentRoom,"state"),{binguitos:{...cfg,currentIndex:next,status:"fullcard",completedAt:Date.now()},mode:"Cartón Lleno (Bingo)",displayMode:"game",updatedAt:Date.now()});}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));}
 function exportWinners(){
@@ -422,7 +422,8 @@ function renderPlayer(){
       grid.append(el);
     });
     const mode=state.mode||"Cartón Lleno (Bingo)", game=Number(state.game||1);
-    const claimRecord=playerClaims.find(c=>c.cardId===card.id&&c.mode===mode&&Number(c.game||1)===game);
+    const activeStage=(state.binguitos?.enabled&&state.binguitos?.status==="active")?(state.binguitos.patterns||[])[Number(state.binguitos.currentIndex)||0]:null;
+    const claimRecord=playerClaims.find(c=>c.cardId===card.id&&c.mode===mode&&Number(c.game||1)===game&&(!activeStage||c.binguitoStageId===activeStage.id));
     const binguitoClosed=state.binguitos?.enabled&&state.binguitos?.status==="between"&&mode!=="Cartón Lleno (Bingo)";
     const alreadyClaimed=!!claimRecord;
     const claim=document.createElement("button");claim.className="gold claim";
@@ -450,7 +451,8 @@ async function sendClaim(card,automatic=false){
     const claims=[...(p.claims||[])];
     const exists=claims.some(c=>c.cardId===card.id&&c.mode===mode&&Number(c.game||1)===game);
     if(exists){playerClaims=claims;return;}
-    claims.push({claimId:crypto.randomUUID(),cardId:card.id,mode,game,status:"pending",automatic,createdAt:Date.now()});
+    const activeStage=(state.binguitos?.enabled&&state.binguitos?.status==="active")?(state.binguitos.patterns||[])[Number(state.binguitos.currentIndex)||0]:null;
+    claims.push({claimId:crypto.randomUUID(),cardId:card.id,mode,game,binguitoStageId:activeStage?.mode===mode?activeStage.id:null,status:"pending",automatic,createdAt:Date.now()});
     await update(roomRef(currentRoom,`players/${uid}`),{claims});
     playerClaims=claims;
     message.classList.remove("hidden","warn");message.classList.add("ok");
