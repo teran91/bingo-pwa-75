@@ -438,3 +438,26 @@ body:has(#home) .wrap>header.top .tag{
   #home:has(#adminEmail)>.panel:first-of-type{margin:18px auto!important}
 }
 @media(prefers-reduced-motion:reduce){#home.hero>.ball{animation:none}#home #joinRoom,#home #adminLogin,#home #createRoom{transition:none}}
+
+
+/* ACCESO DE JUGADORES: ANIMACIÓN Y ESCÁNER QR */
+#home .access-title{animation:accessTitleIn .85s cubic-bezier(.2,.8,.2,1) both}
+#home .access-title span{display:inline-block;animation:accessBingoGlow 3s ease-in-out infinite;text-shadow:0 0 18px #facc1588}
+@keyframes accessTitleIn{from{opacity:0;transform:translateY(18px) scale(.97);filter:blur(7px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes accessBingoGlow{0%,100%{text-shadow:0 0 12px #facc1555}50%{text-shadow:0 0 28px #facc15,0 0 48px #f59e0b88}}
+#home .access-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#home .access-actions button{width:100%;min-height:54px;border-radius:13px;font-weight:950;box-shadow:0 8px 22px #0005,inset 0 1px 0 #ffffff35;transition:transform .18s ease,filter .18s ease}
+#home .access-actions button:hover{transform:translateY(-2px);filter:brightness(1.08)}
+#home #joinRoom{background:linear-gradient(110deg,#2563eb,#0ea5e9);border:1px solid #93c5fd}
+#home .scan-button{background:linear-gradient(110deg,#102b50,#1e3a8a);border:1px solid #60a5fa;color:#eaf3ff}
+#home .scan-button span{font-size:1.25rem;margin-right:6px;color:#fde047}
+.qr-scanner-modal{position:fixed;inset:0;z-index:300;background:#020817eF;backdrop-filter:blur(10px);display:grid;place-items:center;padding:16px}
+.qr-scanner-card{width:min(520px,100%);padding:20px;border:1px solid #60a5fa77;border-radius:22px;background:linear-gradient(145deg,#102b50,#071426);box-shadow:0 24px 80px #000b}
+.qr-scanner-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}
+.qr-scanner-heading h2{margin:0;color:#fde68a}.qr-scanner-heading p{margin:6px 0 0;color:#bcd0e8}
+.qr-video-wrap{position:relative;overflow:hidden;aspect-ratio:4/3;background:#020817;border:1px solid #60a5fa66;border-radius:16px}
+.qr-video-wrap video{width:100%;height:100%;object-fit:cover}
+.qr-frame{position:absolute;inset:16%;border:3px solid #facc15;border-radius:18px;box-shadow:0 0 0 999px #02081735,0 0 24px #facc1566;pointer-events:none}
+.qr-scanner-status{min-height:24px;margin:14px 0 0;text-align:center;color:#dbeafe;font-weight:700}
+@media(max-width:520px){#home .access-actions{grid-template-columns:1fr}.qr-scanner-card{padding:14px}.qr-scanner-heading h2{font-size:1.1rem}}
+@media(prefers-reduced-motion:reduce){#home .access-title,#home .access-title span{animation:none!important}#home .access-actions button{transition:none}}
