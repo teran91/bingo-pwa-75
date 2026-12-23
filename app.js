@@ -185,10 +185,24 @@ function renderParticipantAssignments(){
   const pending=entries.filter(([,p])=>!Array.isArray(p.cards)||p.cards.length===0);
   const notice=$("cartonNotice");
   if(notice){
-    notice.classList.toggle("hidden",pending.length===0);
     if(pending.length){
+      notice.classList.remove("hidden");
+      notice.style.setProperty("display","block","important");
+      notice.style.setProperty("position","fixed","important");
+      notice.style.setProperty("z-index","2147482999","important");
+      notice.style.setProperty("left",window.innerWidth<=600?"8px":"auto","important");
+      notice.style.setProperty("right",window.innerWidth<=600?"8px":"16px","important");
+      notice.style.setProperty("width",window.innerWidth<=600?"calc(100vw - 16px)":"min(520px,calc(100vw - 32px))","important");
+      const winnerNotice=$("bingoWinNotice");
+      const winnerBottom=winnerNotice&&!winnerNotice.classList.contains("is-minimized")?winnerNotice.getBoundingClientRect().bottom:0;
+      const top=winnerBottom>0?Math.min(window.innerHeight-150,winnerBottom+12):16;
+      notice.style.setProperty("top",Math.max(8,top)+"px","important");
       const names=pending.slice(0,3).map(([,p])=>p.name||"Jugador").join(", ");
-      $("cartonNoticeText").textContent=`${pending.length} persona(s) esperan la asignación de sus cartones: ${names}${pending.length>3?" y más":""}.`;
+      const text=$("cartonNoticeText");
+      if(text)text.textContent=pending.length+" persona(s) esperan la asignación de sus cartones: "+names+(pending.length>3?" y más":"")+"."; 
+    }else{
+      notice.classList.add("hidden");
+      notice.style.setProperty("display","none","important");
     }
   }
   if(!entries.length){list.innerHTML='<p class="muted">Esperando participantes…</p>';return;}
