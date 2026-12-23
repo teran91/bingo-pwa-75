@@ -12,7 +12,7 @@ const adminPageFile = location.pathname.toLowerCase().endsWith("admin-movil.html
 const isAdminPage = location.pathname.toLowerCase().endsWith("admin.html") || location.pathname.toLowerCase().endsWith("admin-movil.html");
 const configured = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("REEMPLAZAR") && firebaseConfig.databaseURL && !firebaseConfig.databaseURL.includes("REEMPLAZAR");
 let app, auth, db, uid, currentRoom, isAdmin=false, state={}, players={}, presence={}, autoTimer=null, voiceOn=true, cardsForPlayer=[], playerClaims=[], adminRequests={}, presenceListener=null;
-let databaseConnected=false, firebaseConnected=false, browserOnline=navigator.onLine, drawInProgress=false;
+let databaseConnected=false, firebaseConnected=false, browserOnline=navigator.onLine, drawInProgress=false, backups={};
 let rouletteNames=[], rouletteAngle=0, rouletteBusy=false, rouletteBinguitoCandidates=null; let pendingPlayersInitialized=false, previousPendingPlayers=new Set();
 const claimLocks = new Set();
 let playerNotificationSequence=0;
@@ -503,6 +503,56 @@ function renderGameResults(){
     list.append(card);
   });
 }
+async function saveGameBackup(reason, snapshotState){
+  if(!isAdmin||!currentRoom)throw new Error("Solo el administrador puede guardar respaldos.");
+  const gameNumber=Number(snapshotState?.game||state.game||1);
+  const backupId="game_"+String(gameNumber).padStart(6,"0");
+  const backupRef=roomRef(currentRoom,"backups/"+backupId);
+  const existing=await get(backupRef);
+  if(existing.exists())return {created:false,id:backupId};
+  const playersSnap=await get(roomRef(currentRoom,"players"));
+  const savedState=snapshotState||state;
+  const savedPlayers=playersSnap.val()||players||{};
+  const backup={
+    id:backupId,room:currentRoom,game:gameNumber,createdAt:Date.now(),reason,
+    summary:{playerCount:Object.keys(savedPlayers).length,cardCount:Object.values(savedPlayers).reduce((n,p)=>n+(Array.isArray(p?.cards)?p.cards.length:0),0),calledCount:(savedState.called||[]).length,winnerCount:(savedState.winners||[]).filter(w=>Number(w.game||1)===gameNumber).length},
+    state:savedState,players:savedPlayers
+  };
+  await set(backupRef,backup);
+  return {created:true,id:backupId};
+}
+function downloadGameBackup(backupId){
+  const backup=backups?.[backupId];if(!backup)return alert("No se encontró ese respaldo.");
+  const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="bingo75_"+String(currentRoom||"sala")+"_"+String(backup.game||"partida")+".json";
+  document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+async function restoreGameBackup(backupId){
+  const backup=backups?.[backupId];if(!backup)return alert("No se encontró ese respaldo.");
+  const when=new Date(backup.createdAt||Date.now()).toLocaleString();
+  const confirmText="¿Restaurar la partida #"+Number(backup.game||1)+" respaldada el "+when+"?\n\nSe recuperarán las balotas, modalidad, ganadores y configuración de esa partida. Los participantes y cartones que están actualmente en la sala NO se modificarán.";
+  if(!confirm(confirmText))return;
+  stopAuto();
+  const restored={...(backup.state||{}),displayMode:backup.state?.displayMode==="finished"?"finished":"game",updatedAt:Date.now(),restoredFromBackup:backup.id,restoredAt:Date.now()};
+  await set(roomRef(currentRoom,"state"),restored);
+  alert("Partida restaurada. Los participantes y cartones actuales se conservaron.");
+}
+function renderBackups(){
+  const list=$("backupList");if(!list)return;
+  const entries=Object.entries(backups||{}).filter(([,b])=>b&&b.state).sort((a,b)=>Number(b[1].createdAt||0)-Number(a[1].createdAt||0));
+  if(!entries.length){list.innerHTML='<p class="muted">Todavía no hay respaldos. Se creará uno al finalizar una partida o antes de iniciar la siguiente.</p>';return;}
+  list.innerHTML="";
+  entries.forEach(([id,backup])=>{
+    const card=document.createElement("div");card.className="item";card.style.display="block";
+    const heading=document.createElement("div");
+    heading.innerHTML="<b>Respaldo · Partida #"+Number(backup.game||1)+"</b><div class='muted'>"+new Date(backup.createdAt||Date.now()).toLocaleString()+" · "+Number(backup.summary?.playerCount||0)+" participantes · "+Number(backup.summary?.calledCount||0)+" bolitas · "+Number(backup.summary?.winnerCount||0)+" ganadores</div><div class='muted'>"+(backup.reason==="finish"?"Partida finalizada":"Guardado antes de iniciar una nueva partida")+"</div>";
+    const actions=document.createElement("div");actions.className="actions";actions.style.marginTop="10px";
+    const restore=document.createElement("button");restore.className="primary";restore.textContent="↩ Restaurar partida";restore.onclick=()=>restoreGameBackup(id).catch(e=>alert("No se pudo restaurar: "+e.message));
+    const download=document.createElement("button");download.className="blue";download.textContent="⬇ Descargar JSON";download.onclick=()=>downloadGameBackup(id);
+    actions.append(restore,download);card.append(heading,actions);list.append(card);
+  });
+}
 async function reviewClaim(playerId,index,status){
   if(!isAdmin)throw new Error("Solo el administrador puede revisar premios.");
   const p=players[playerId];
@@ -593,6 +643,8 @@ async function openAdmin(){
       participantCount:Object.keys(players).length,
       calledCount:uniqueResults.reduce((sum,item)=>sum+Number(item.calledCount||0),0)
     };
+    const finishedState={...state,results:uniqueResults,roomStats,displayMode:"finished",updatedAt:Date.now()};
+    await saveGameBackup("finish",finishedState);
     await update(roomRef(currentRoom,"state"),{results:uniqueResults,roomStats,displayMode:"finished",updatedAt:Date.now()});
   };
   qr($("playerQR"),playerUrl);if($("adminQR"))qr($("adminQR"),adminUrl);
@@ -648,6 +700,7 @@ async function openAdmin(){
   });
   onValue(roomRef(currentRoom,"presence"),snap=>{presence=snap.val()||{};renderAdmin();});
   onValue(roomRef(currentRoom,"meta/adminRequests"),snap=>{adminRequests=snap.val()||{};renderAdminRequests();});
+  onValue(roomRef(currentRoom,"backups"),snap=>{backups=snap.val()||{};renderBackups();});
   $("draw").onclick=drawOne;
   $("auto").onclick=toggleAuto;
   $("voice").onclick=toggleVoice;
@@ -679,8 +732,12 @@ async function openAdmin(){
     const gameWinners=allWinners.filter(w=>Number(w.game||1)===gameNumber);
     const result={game:gameNumber,playerCount:Object.keys(players).length,calledCount:(state.called||[]).length,winners:gameWinners,finishedAt:Date.now()};
     const results=Array.isArray(state.results)?state.results:[];
+    const savedResults=results.some(r=>Number(r.game)===gameNumber)?results:[...results,result];
+    const uniqueResults=[...new Map(savedResults.map(item=>[Number(item.game),item])).values()].sort((a,b)=>Number(a.game)-Number(b.game));
+    const backupState={...state,results:uniqueResults,displayMode:"finished",updatedAt:Date.now()};
+    await saveGameBackup("new-game",backupState);
     if(!results.some(r=>Number(r.game)===gameNumber)){
-      await update(roomRef(currentRoom,"state"),{results:[...results,result]});
+      await update(roomRef(currentRoom,"state"),{results:uniqueResults});
     }
     const binguitoConfig=state.binguitos||{enabled:false,patterns:[]};
     const resetMode=state.juegoLibre?.status==="active"||state.mode==="Juego Libre"||["active","between","fullcard"].includes(binguitoConfig.status)?"Cartón Lleno (Bingo)":(state.mode||"Cartón Lleno (Bingo)");
