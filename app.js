@@ -12,6 +12,7 @@ const adminPageFile = location.pathname.toLowerCase().endsWith("admin-movil.html
 const isAdminPage = location.pathname.toLowerCase().endsWith("admin.html") || location.pathname.toLowerCase().endsWith("admin-movil.html");
 const configured = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("REEMPLAZAR") && firebaseConfig.databaseURL && !firebaseConfig.databaseURL.includes("REEMPLAZAR");
 let app, auth, db, uid, currentRoom, isAdmin=false, state={}, players={}, presence={}, autoTimer=null, voiceOn=true, cardsForPlayer=[], playerClaims=[], adminRequests={}, presenceListener=null;
+let databaseConnected=false;
 let rouletteNames=[], rouletteAngle=0, rouletteBusy=false, rouletteBinguitoCandidates=null; let pendingPlayersInitialized=false, previousPendingPlayers=new Set();
 const claimLocks = new Set();
 let playerNotificationSequence=0;
@@ -78,6 +79,15 @@ function addPlayerNotification(title,message,options={}){
 }
 const statusHome = msg => { $("homeStatus").textContent=msg; $("homeStatus").classList.remove("hidden"); };
 const roomRef = (room, path="") => ref(db, `rooms/${room}${path ? "/"+path : ""}`);
+function updateDatabaseConnection(connected){
+  databaseConnected=connected===true;
+  if(!databaseConnected&&autoTimer)stopAuto();
+  const label=databaseConnected?"Conectado":"Sin conexión · reconectando…";
+  const adminConnection=$("connection");
+  if(adminConnection)adminConnection.textContent=label;
+  const playerConnection=$("playerStatus");
+  if(playerConnection)playerConnection.textContent=label;
+}
 const safeRoom = s => s.replace(/[^A-Z0-9]/g,"").slice(0,8);
 function show(section){["home","admin","player"].forEach(id=>$(id).classList.toggle("hidden",id!==section));}
 function showAdminHome(loggedIn){
@@ -681,6 +691,7 @@ function hasPendingBingoClaims(){
 }
 function toggleAuto(){
   if(!isAdmin||!currentRoom)return;
+  if(!databaseConnected){stopAuto();alert("No hay conexión con Firebase. Espera a que se restablezca antes de iniciar el sorteo.");return;}
   if(autoTimer){stopAuto();return;}
   if(hasPendingBingoClaims()){
     stopAuto();
@@ -707,7 +718,7 @@ function addRouletteName(){const input=$("rouletteName"),name=input.value.trim()
 async function spinRoulette(){if(rouletteBusy||rouletteNames.length<2)return;rouletteBusy=true;const names=[...rouletteNames],winnerIndex=Math.floor(Math.random()*names.length),winner=names[winnerIndex];const arc=Math.PI*2/names.length,center=-Math.PI/2+(winnerIndex+.5)*arc;const finalRotation=(Math.PI*2*5)-center-Math.PI/2;const rouletteEvent={id:crypto.randomUUID(),names,winner,winnerIndex,rotation:finalRotation,game:Number(state.game||1),at:Date.now(),duration:4500,status:"spinning"};const canvas=$("rouletteWheel");canvas.style.transition="transform 4.5s cubic-bezier(.12,.78,.12,1)";canvas.style.transform="rotate("+finalRotation+"rad)";$("rouletteSpin").disabled=true;try{await update(roomRef(currentRoom,"state"),{roulette:rouletteEvent});}catch(e){rouletteBusy=false;renderRoulette();alert("No se pudo sincronizar la ruleta con la TV: "+e.message);return;}setTimeout(async()=>{rouletteBusy=false;$("rouletteResult").textContent="🏆 ¡Ganador: "+winner+"!";$("rouletteResult").classList.remove("hidden");try{await update(roomRef(currentRoom,"state/roulette"),{status:"completed",completedAt:Date.now()});}catch(e){console.warn("No se pudo cerrar el evento de ruleta:",e);}if(rouletteBinguitoCandidates){const arr=rouletteBinguitoCandidates,chosen=arr[winnerIndex];rouletteBinguitoCandidates=null;try{const a=players[chosen.playerId]?.claims||[],idx=a.findIndex(x=>x.claimId===chosen.claimId);if(idx>=0)await reviewClaim(chosen.playerId,idx,"approved");for(const x of arr){if(x.claimId===chosen.claimId)continue;const claims=players[x.playerId]?.claims||[],i=claims.findIndex(y=>y.claimId===x.claimId);if(i>=0)await reviewClaim(x.playerId,i,"rejected");}$("rouletteResult").textContent="🏆 Binguito adjudicado a: "+winner;}catch(err){alert("No se pudo guardar el desempate: "+err.message);}}renderRoulette();},4600);}
 document.addEventListener("keydown",e=>{if(!isAdmin||$("admin").classList.contains("hidden"))return;const tag=(e.target.tagName||"").toLowerCase();if(["input","textarea","select"].includes(tag)||e.ctrlKey||e.altKey||e.metaKey)return;const key=e.key.toLowerCase();if(e.code==="Space"){e.preventDefault();if(!$("rouletteModal").classList.contains("open"))drawOne();}else if(key==="a"){e.preventDefault();toggleAuto();}else if(key==="m"){e.preventDefault();toggleVoice();}else if(key==="b"){e.preventDefault();triggerCelebration();}else if(key==="r"){e.preventDefault();openRoulette();}else if(key==="n"){e.preventDefault();stopAuto();$("reset").click();}else if(key==="escape"){closeRoulette();}});
 async function drawOne(){
-  if(!isAdmin||!currentRoom)return;
+  if(!isAdmin||!currentRoom||!databaseConnected)return;
   const current=[...(state.called||[])];const left=Array.from({length:75},(_,i)=>i+1).filter(n=>!current.includes(n));
   if(!left.length){if(autoTimer){clearInterval(autoTimer);autoTimer=null;}$("auto").textContent="▶ Automático";return;}
   const n=left[Math.floor(Math.random()*left.length)];
@@ -1011,6 +1022,7 @@ async function adminLogin(){
 async function boot(){
   if(!configured){show("home");statusHome("Antes de jugar online, configura Firebase en firebase-config.js y publica el proyecto en un hosting HTTPS. Revisa el archivo LEEME.");return;}
   app=initializeApp(firebaseConfig);auth=getAuth(app);db=getDatabase(app);
+  onValue(ref(db,".info/connected"),snap=>updateDatabaseConnection(snap.val()===true));
   onAuthStateChanged(auth,async user=>{
     uid=user?.uid||null;
     try{
