@@ -723,7 +723,7 @@ function renderPlayerFinishedScreen(){
   const stats=state.roomStats||{
     gameCount:results.length||game,
     participantCount:results.reduce((max,item)=>Math.max(max,Number(item.playerCount||0)),0),
-    calledCount:results.reduce((sum,item)=>sum+Number(item.calledCount||0),Number(state.called?.length||0))
+    calledCount:results.reduce((sum,item)=>sum+Number(item.calledCount||0),0)+(results.some(item=>Number(item.game)===game)?0:Number(state.called?.length||0))
   };
   const allWinners=Array.isArray(state.winners)?state.winners:[];
   const winners=[...allWinners].sort((a,b)=>Number(a.game||1)-Number(b.game||1));
