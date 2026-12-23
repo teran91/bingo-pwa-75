@@ -11,7 +11,7 @@ const role = params.get("role"), roomFromUrl = (params.get("room")||"").toUpperC
 const isAdminPage = location.pathname.toLowerCase().endsWith("admin.html");
 const configured = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("REEMPLAZAR") && firebaseConfig.databaseURL && !firebaseConfig.databaseURL.includes("REEMPLAZAR");
 let app, auth, db, uid, currentRoom, isAdmin=false, state={}, players={}, presence={}, autoTimer=null, voiceOn=true, cardsForPlayer=[], playerClaims=[], adminRequests={}, presenceListener=null;
-let rouletteNames=[], rouletteAngle=0, rouletteBusy=false; let pendingPlayersInitialized=false, previousPendingPlayers=new Set();
+let rouletteNames=[], rouletteAngle=0, rouletteBusy=false, rouletteBinguitoCandidates=null; let pendingPlayersInitialized=false, previousPendingPlayers=new Set();
 const claimLocks = new Set();
 const statusHome = msg => { $("homeStatus").textContent=msg; $("homeStatus").classList.remove("hidden"); };
 const roomRef = (room, path="") => ref(db, `rooms/${room}${path ? "/"+path : ""}`);
@@ -57,6 +57,7 @@ function renderAdmin(){
   renderWinners();
   renderGameResults();
   renderParticipantAssignments();
+  renderBinguitoPanel();
 }
 function renderParticipantAssignments(){
   const list=$("participantAssignments");
@@ -111,13 +112,26 @@ function renderClaims(){
     const right=document.createElement("div");right.className="actions";
     const tag=document.createElement("span");tag.className="tag "+(c.status==="approved"?"ok":c.status==="rejected"?"rejected":"");tag.textContent=c.status==="approved"?"Validado":c.status==="rejected"?"Rechazado":"Pendiente";
     right.append(tag);
-    if(c.status==="pending"){
+    const activeBinguito=state.binguitos?.enabled&&state.binguitos?.status==="active"&&c.mode===state.mode&&Number(c.game||1)===Number(state.game||1);
+    if(c.status==="pending"&&!activeBinguito){
       const yes=document.createElement("button");yes.className="primary";yes.textContent="Confirmar ganador";yes.onclick=async()=>{yes.disabled=true;try{await reviewClaim(id,i,"approved");}catch(e){alert("No se pudo confirmar el ganador: "+e.message);yes.disabled=false;}};
       const no=document.createElement("button");no.className="danger";no.textContent="Rechazar";no.onclick=async()=>{no.disabled=true;try{await reviewClaim(id,i,"rejected");}catch(e){alert("No se pudo rechazar la solicitud: "+e.message);no.disabled=false;}};right.append(yes,no);
     }
     row.append(left,right);list.append(row);
   });
 }
+function renderBinguitoPanel(){
+ const cfg=state.binguitos||{enabled:false,patterns:[],currentIndex:0,status:"inactive"},patterns=Array.isArray((state.binguitos||{}).patterns)?state.binguitos.patterns:[],active=cfg.status==="active"||cfg.status==="between";
+ const enabled=$("binguitoEnabled"),list=$("binguitoList"),status=$("binguitoStatus");if(!enabled||!list||!status)return;enabled.checked=!!cfg.enabled;
+ const current=patterns[Number(cfg.currentIndex)||0];
+ if(!patterns.length)list.innerHTML='<p class="muted">Todavía no hay Binguitos configurados.</p>';else{list.innerHTML="";patterns.forEach((x,i)=>{const row=document.createElement("div");row.className="item";const info=document.createElement("div");info.innerHTML="<b>"+(i+1)+". "+escapeHtml(x.mode)+"</b><div class=\"muted\">"+escapeHtml(x.prize||"Premio rápido")+"</div>";if(i===Number(cfg.currentIndex||0)&&active){const tag=document.createElement("span");tag.className="tag ok";tag.textContent=cfg.status==="between"?"Ganador confirmado":"En juego";info.append(tag);}const del=document.createElement("button");del.className="danger";del.textContent="Quitar";del.disabled=active;del.onclick=async()=>update(roomRef(currentRoom,"state"),{binguitos:{...cfg,patterns:patterns.filter((_,j)=>j!==i),currentIndex:0,status:"inactive"}});row.append(info,del);list.append(row);});}
+ if(!cfg.enabled)status.textContent="Binguitos desactivados. El Bingo tradicional sigue funcionando normalmente.";else if(cfg.status==="active"&&current)status.textContent="EN JUEGO: Binguito "+(Number(cfg.currentIndex)+1)+"/"+patterns.length+" · "+current.mode+" · "+(current.prize||"Premio rápido");else if(cfg.status==="between"&&current)status.textContent="Ganador confirmado para "+current.mode+". Pulsa Siguiente Binguito / Cartón completo.";else if(cfg.status==="fullcard")status.textContent="Binguitos terminados. Continúa la partida por CARTÓN COMPLETO.";else status.textContent=patterns.length+" Binguito(s) configurado(s).";
+ $("startBinguitos").disabled=!cfg.enabled||!patterns.length||active||cfg.status==="fullcard";$("resolveBinguito").disabled=cfg.status!=="active";$("nextBinguito").disabled=cfg.status!=="between";$("binguitoPattern").disabled=active;$("binguitoPrize").disabled=active;$("addBinguito").disabled=active;
+}
+async function addBinguitoPattern(){const cfg=state.binguitos||{patterns:[],currentIndex:0,status:"inactive"},mode=$("binguitoPattern").value,prize=$("binguitoPrize").value.trim(),patterns=[...(cfg.patterns||[])];if(cfg.status==="active"||cfg.status==="between")return;if(patterns.some(x=>x.mode===mode)){alert("Ese patrón ya está agregado.");return;}patterns.push({id:crypto.randomUUID(),mode,prize});await update(roomRef(currentRoom,"state"),{binguitos:{...cfg,enabled:true,patterns,currentIndex:0,status:"inactive"}});$("binguitoPrize").value="";}
+async function startBinguitoSequence(){const cfg=state.binguitos||{},patterns=cfg.patterns||[];if(!patterns.length){alert("Agrega al menos un Binguito.");return;}if(!confirm("¿Comenzar Binguitos? Se conservarán los cartones y los números sorteados."))return;stopAuto();await update(roomRef(currentRoom,"state"),{binguitos:{...cfg,enabled:true,currentIndex:0,status:"active",startedAt:Date.now()},mode:patterns[0].mode,displayMode:"game",updatedAt:Date.now()});}
+async function resolveBinguitoClaims(){const cfg=state.binguitos||{},current=(cfg.patterns||[])[Number(cfg.currentIndex)||0];if(cfg.status!=="active"){alert("No hay un Binguito activo.");return;}const candidates=[];Object.entries(players).forEach(([playerId,p])=>(p.claims||[]).forEach((claim,index)=>{if(claim.status==="pending"&&claim.mode===current?.mode&&Number(claim.game||1)===Number(state.game||1))candidates.push({playerId,index,claimId:claim.claimId,playerName:p.name||"Jugador",cardId:claim.cardId||""});}));if(!candidates.length){alert("Aún no hay reclamos pendientes para este Binguito.");return;}if(candidates.length===1){await reviewClaim(candidates[0].playerId,candidates[0].index,"approved");return;}rouletteBinguitoCandidates=candidates;rouletteNames=candidates.map(x=>x.playerName+" · Cartón "+x.cardId);$("rouletteResult").classList.add("hidden");openRoulette();renderRoulette();}
+async function advanceBinguito(){const cfg=state.binguitos||{},patterns=cfg.patterns||[];if(cfg.status!=="between")return;const next=Number(cfg.currentIndex||0)+1;if(next<patterns.length)await update(roomRef(currentRoom,"state"),{binguitos:{...cfg,currentIndex:next,status:"active"},mode:patterns[next].mode,updatedAt:Date.now()});else await update(roomRef(currentRoom,"state"),{binguitos:{...cfg,currentIndex:next,status:"fullcard",completedAt:Date.now()},mode:"Cartón Lleno (Bingo)",displayMode:"game",updatedAt:Date.now()});}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));}
 function exportWinners(){
   const winners=Array.isArray(state.winners)?state.winners:Object.values(state.winners||{});
@@ -215,12 +229,14 @@ async function reviewClaim(playerId,index,status){
       if(list.some(item=>item&&item.claimId===winner.claimId))return list;
       return [...list,winner];
     });
+    const cfg=state.binguitos||{},current=(cfg.patterns||[])[Number(cfg.currentIndex)||0];
+    if(cfg.enabled&&cfg.status==="active"&&current&&claim.mode===current.mode)await update(roomRef(currentRoom,"state"),{binguitos:{...cfg,status:"between",winnerClaimId:winner.claimId,winnerAt:Date.now()},updatedAt:Date.now()});
   }
 }
 async function createRoom(){
   if(!auth.currentUser || auth.currentUser.email?.toLowerCase()!==ADMIN_EMAIL){throw new Error("Inicia sesión con la cuenta autorizada de administración.");}
   const code=makeRoomCode();currentRoom=code;isAdmin=true;
-  await set(roomRef(code),{meta:{adminUid:uid,createdAt:Date.now(),status:"waiting"},state:{called:[],history:[],mode:"Cartón Lleno (Bingo)",game:1,displayMode:"waiting",updatedAt:Date.now()},players:{}});
+  await set(roomRef(code),{meta:{adminUid:uid,createdAt:Date.now(),status:"waiting"},state:{called:[],history:[],mode:"Cartón Lleno (Bingo)",game:1,displayMode:"waiting",binguitos:{enabled:false,patterns:[],currentIndex:0,status:"inactive"},updatedAt:Date.now()},players:{}});
   history.replaceState({}, "", `./admin.html?role=admin&room=${code}`);
   await openAdmin();
 }
@@ -305,6 +321,8 @@ async function openAdmin(){
   $("rouletteClear").onclick=()=>{if(rouletteBusy)return;rouletteNames=[];renderRoulette();};
   $("mode").value=state.mode||"Cartón Lleno (Bingo)";
   $("mode").onchange=()=>update(roomRef(currentRoom,"state"),{mode:$("mode").value,updatedAt:Date.now()});
+  $("binguitoEnabled").onchange=()=>{const cfg=state.binguitos||{patterns:[],currentIndex:0,status:"inactive"};if(cfg.status==="active"||cfg.status==="between"){alert("Termina la secuencia antes de desactivar.");$("binguitoEnabled").checked=true;return;}update(roomRef(currentRoom,"state"),{binguitos:{...cfg,enabled:$("binguitoEnabled").checked}});};
+  $("addBinguito").onclick=()=>addBinguitoPattern().catch(e=>alert(e.message));$("startBinguitos").onclick=()=>startBinguitoSequence().catch(e=>alert(e.message));$("resolveBinguito").onclick=()=>resolveBinguitoClaims().catch(e=>alert(e.message));$("nextBinguito").onclick=()=>advanceBinguito().catch(e=>alert(e.message));
   $("exportWinners").onclick=exportWinners;
   $("reset").onclick=async()=>{
     if(!confirm("¿Finalizar esta partida, guardar sus resultados e iniciar un nuevo juego?"))return;
