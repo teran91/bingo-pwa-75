@@ -12,7 +12,7 @@ const adminPageFile = location.pathname.toLowerCase().endsWith("admin-movil.html
 const isAdminPage = location.pathname.toLowerCase().endsWith("admin.html") || location.pathname.toLowerCase().endsWith("admin-movil.html");
 const configured = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("REEMPLAZAR") && firebaseConfig.databaseURL && !firebaseConfig.databaseURL.includes("REEMPLAZAR");
 let app, auth, db, uid, currentRoom, isAdmin=false, state={}, players={}, presence={}, autoTimer=null, voiceOn=true, cardsForPlayer=[], playerClaims=[], adminRequests={}, presenceListener=null;
-let databaseConnected=false, firebaseConnected=false, browserOnline=navigator.onLine;
+let databaseConnected=false, firebaseConnected=false, browserOnline=navigator.onLine, drawInProgress=false;
 let rouletteNames=[], rouletteAngle=0, rouletteBusy=false, rouletteBinguitoCandidates=null; let pendingPlayersInitialized=false, previousPendingPlayers=new Set();
 const claimLocks = new Set();
 let playerNotificationSequence=0;
@@ -720,14 +720,44 @@ function drawRouletteWheel(){const canvas=$("rouletteWheel");if(!canvas)return;c
 function addRouletteName(){const input=$("rouletteName"),name=input.value.trim();if(!name||rouletteBusy)return;rouletteNames.push(name);input.value="";$("rouletteResult").classList.add("hidden");renderRoulette();input.focus();}
 async function spinRoulette(){if(rouletteBusy||rouletteNames.length<2)return;rouletteBusy=true;const names=[...rouletteNames],winnerIndex=Math.floor(Math.random()*names.length),winner=names[winnerIndex];const arc=Math.PI*2/names.length,center=-Math.PI/2+(winnerIndex+.5)*arc;const finalRotation=(Math.PI*2*5)-center-Math.PI/2;const rouletteEvent={id:crypto.randomUUID(),names,winner,winnerIndex,rotation:finalRotation,game:Number(state.game||1),at:Date.now(),duration:4500,status:"spinning"};const canvas=$("rouletteWheel");canvas.style.transition="transform 4.5s cubic-bezier(.12,.78,.12,1)";canvas.style.transform="rotate("+finalRotation+"rad)";$("rouletteSpin").disabled=true;try{await update(roomRef(currentRoom,"state"),{roulette:rouletteEvent});}catch(e){rouletteBusy=false;renderRoulette();alert("No se pudo sincronizar la ruleta con la TV: "+e.message);return;}setTimeout(async()=>{rouletteBusy=false;$("rouletteResult").textContent="🏆 ¡Ganador: "+winner+"!";$("rouletteResult").classList.remove("hidden");try{await update(roomRef(currentRoom,"state/roulette"),{status:"completed",completedAt:Date.now()});}catch(e){console.warn("No se pudo cerrar el evento de ruleta:",e);}if(rouletteBinguitoCandidates){const arr=rouletteBinguitoCandidates,chosen=arr[winnerIndex];rouletteBinguitoCandidates=null;try{const a=players[chosen.playerId]?.claims||[],idx=a.findIndex(x=>x.claimId===chosen.claimId);if(idx>=0)await reviewClaim(chosen.playerId,idx,"approved");for(const x of arr){if(x.claimId===chosen.claimId)continue;const claims=players[x.playerId]?.claims||[],i=claims.findIndex(y=>y.claimId===x.claimId);if(i>=0)await reviewClaim(x.playerId,i,"rejected");}$("rouletteResult").textContent="🏆 Binguito adjudicado a: "+winner;}catch(err){alert("No se pudo guardar el desempate: "+err.message);}}renderRoulette();},4600);}
 document.addEventListener("keydown",e=>{if(!isAdmin||$("admin").classList.contains("hidden"))return;const tag=(e.target.tagName||"").toLowerCase();if(["input","textarea","select"].includes(tag)||e.ctrlKey||e.altKey||e.metaKey)return;const key=e.key.toLowerCase();if(e.code==="Space"){e.preventDefault();if(!$("rouletteModal").classList.contains("open"))drawOne();}else if(key==="a"){e.preventDefault();toggleAuto();}else if(key==="m"){e.preventDefault();toggleVoice();}else if(key==="b"){e.preventDefault();triggerCelebration();}else if(key==="r"){e.preventDefault();openRoulette();}else if(key==="n"){e.preventDefault();stopAuto();$("reset").click();}else if(key==="escape"){closeRoulette();}});
+async function verifyFirebaseReachability(){
+  if(!navigator.onLine||!databaseConnected)return false;
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),3500);
+  try{
+    const base=String(firebaseConfig.databaseURL||"").replace(/\\/$/,"");
+    const response=await fetch(base+"/.json?shallow=true",{method:"GET",cache:"no-store",signal:controller.signal});
+    return response.ok||response.status===401||response.status===403;
+  }catch{return false;}
+  finally{clearTimeout(timeout);}
+}
 async function drawOne(){
-  if(!isAdmin||!currentRoom||!databaseConnected)return;
-  const current=[...(state.called||[])];const left=Array.from({length:75},(_,i)=>i+1).filter(n=>!current.includes(n));
-  if(!left.length){if(autoTimer){clearInterval(autoTimer);autoTimer=null;}$("auto").textContent="▶ Automático";return;}
-  const n=left[Math.floor(Math.random()*left.length)];
-  const next=[...current,n];
-  await update(roomRef(currentRoom,"state"),{called:next,history:next,displayMode:"game",updatedAt:Date.now()});
-  speak(n);
+  if(!isAdmin||!currentRoom||drawInProgress)return;
+  drawInProgress=true;
+  try{
+    if(!navigator.onLine||!databaseConnected){
+      stopAuto();
+      alert("Sin conexión con Firebase. No se pueden sacar nuevas balotas hasta recuperar la conexión.");
+      return;
+    }
+    if(!await verifyFirebaseReachability()){
+      firebaseConnected=false;
+      updateDatabaseConnection(false);
+      stopAuto();
+      alert("No hay comunicación con Firebase. El sorteo quedó bloqueado y no se guardarán balotas pendientes.");
+      return;
+    }
+    if(!databaseConnected){stopAuto();return;}
+    const current=[...(state.called||[])];const left=Array.from({length:75},(_,i)=>i+1).filter(n=>!current.includes(n));
+    if(!left.length){stopAuto();return;}
+    const n=left[Math.floor(Math.random()*left.length)];
+    const next=[...current,n];
+    await update(roomRef(currentRoom,"state"),{called:next,history:next,displayMode:"game",updatedAt:Date.now()});
+    speak(n);
+  }catch(error){
+    stopAuto();
+    alert("No se pudo confirmar la balota con Firebase. El sorteo se detuvo: "+(error?.message||"error de conexión"));
+  }finally{drawInProgress=false;}
 }
 function qr(img,url){img.src=`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(url)}`;}
 function patternWon(card,called,mode){
