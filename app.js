@@ -725,7 +725,7 @@ async function verifyFirebaseReachability(){
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),3500);
   try{
-    const base=String(firebaseConfig.databaseURL||"").replace(/\\/$/,"");
+    const base=String(firebaseConfig.databaseURL||"").replace(/\/$/,"");
     const response=await fetch(base+"/.json?shallow=true",{method:"GET",cache:"no-store",signal:controller.signal});
     return response.ok||response.status===401||response.status===403;
   }catch{return false;}
