@@ -461,3 +461,27 @@ body:has(#home) .wrap>header.top .tag{
 .qr-scanner-status{min-height:24px;margin:14px 0 0;text-align:center;color:#dbeafe;font-weight:700}
 @media(max-width:520px){#home .access-actions{grid-template-columns:1fr}.qr-scanner-card{padding:14px}.qr-scanner-heading h2{font-size:1.1rem}}
 @media(prefers-reduced-motion:reduce){#home .access-title,#home .access-title span{animation:none!important}#home .access-actions button{transition:none}}
+
+
+/* === ACCESO DEL JUGADOR: FORMULARIO DE IDENTIFICACIÓN === */
+#player>.player-entry-card{position:relative;isolation:isolate;overflow:hidden;width:min(620px,100%);margin:clamp(22px,5vh,48px) auto;padding:clamp(24px,5vw,42px);text-align:center;border:1px solid #60a5fa77;border-radius:26px;background:radial-gradient(ellipse at 50% 0,#2563eb44,transparent 52%),linear-gradient(145deg,#102b50,#071426 75%);box-shadow:0 24px 70px #0008,inset 0 1px 0 #ffffff20;animation:playerEntryIn .65s cubic-bezier(.2,.8,.2,1) both}
+#player>.player-entry-card:before,#player>.player-entry-card:after{content:"";position:absolute;z-index:-1;border:1px solid #facc152c;border-radius:50%;pointer-events:none}
+#player>.player-entry-card:before{width:280px;height:280px;top:-205px;right:-95px;box-shadow:0 0 0 22px #3b82f611,0 0 0 45px #3b82f60a}
+#player>.player-entry-card:after{width:210px;height:210px;bottom:-165px;left:-75px;box-shadow:0 0 0 20px #facc150a}
+.player-entry-ball{display:grid;place-items:center;width:76px;height:76px;margin:0 auto 14px;border:4px solid #fff5c2;border-radius:50%;color:#422006;font-size:1.65rem;font-weight:1000;background:radial-gradient(circle at 30% 23%,#fff8c9,#fde047 48%,#d97706);box-shadow:0 0 0 7px #facc1518,0 0 32px #f59e0b66,inset 0 3px 7px #fff9;animation:playerBallFloat 3.6s ease-in-out infinite}
+.player-entry-kicker{color:#fcd34d;font-size:.72rem;font-weight:1000;letter-spacing:.2em}
+.player-entry-card h1{margin:8px 0;font-size:clamp(1.8rem,5vw,2.6rem);color:#fff;font-weight:1000}
+.player-entry-subtitle{max-width:440px;margin:0 auto 24px;color:#c4d5ec;line-height:1.6}
+.player-name-field{text-align:left;gap:9px;margin:0 0 12px}
+.player-name-field label{font-size:.9rem;font-weight:900;color:#dbeafe;letter-spacing:.035em}
+.player-name-field input{width:100%;min-height:60px;padding:15px 17px;border-radius:14px;border:1px solid #60a5fa99;background:#061326;color:#fff;font-size:1.15rem;font-weight:750;letter-spacing:.015em;box-shadow:inset 0 2px 9px #0007;transition:border-color .2s,box-shadow .2s}
+.player-name-field input::placeholder{color:#8197b5;font-weight:500}
+.player-name-field input:focus{outline:2px solid #facc15;outline-offset:2px;border-color:#facc15;box-shadow:0 0 0 5px #facc1518,inset 0 2px 9px #0007}
+.player-entry-hint{margin:10px 0 20px;color:#9fb4d0;font-size:.88rem;line-height:1.5}
+#player #getCards{width:100%;min-height:56px;border:1px solid #fef08a;border-radius:14px;color:#172033;font-size:1.02rem;font-weight:1000;background:linear-gradient(110deg,#fde047,#f59e0b 62%,#d97706);box-shadow:0 9px 24px #f59e0b2b,inset 0 1px 0 #fff9;transition:transform .18s,filter .18s,box-shadow .18s}
+#player #getCards:hover{transform:translateY(-2px);filter:brightness(1.07);box-shadow:0 13px 30px #f59e0b44}
+#player #getCards:disabled{opacity:.75;cursor:wait;transform:none}
+@keyframes playerEntryIn{from{opacity:0;transform:translateY(18px) scale(.985);filter:blur(6px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes playerBallFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@media(max-width:600px){#player>.player-entry-card{margin:16px auto;padding:26px 18px;border-radius:20px}.player-entry-ball{width:68px;height:68px}}
+@media(prefers-reduced-motion:reduce){#player>.player-entry-card,.player-entry-ball{animation:none!important}#player #getCards{transition:none}}
