@@ -160,6 +160,20 @@ function renderAdmin(){
   renderBinguitoPanel();
   renderFreeGamePanel();
 }
+function updateAdminListLimit(list){
+  if(!list||list.dataset.limitItems!=="5")return;
+  const rows=[...list.querySelectorAll(".item")];
+  const expanded=list.dataset.expanded==="true";
+  rows.forEach((row,index)=>row.classList.toggle("hidden",!expanded&&index>=5));
+  list.querySelector("[data-limit-toggle]")?.remove();
+  if(rows.length<=5){list.dataset.expanded="false";return;}
+  const toggle=document.createElement("button");
+  toggle.type="button";toggle.className="blue";toggle.dataset.limitToggle="true";
+  toggle.style.marginTop="10px";
+  toggle.textContent=expanded?"Mostrar menos":`Mostrar todos (${rows.length})`;
+  toggle.onclick=()=>{list.dataset.expanded=expanded?"false":"true";updateAdminListLimit(list);};
+  list.append(toggle);
+}
 function renderParticipantAssignments(){
   const list=$("participantAssignments");
   const entries=Object.entries(players);
@@ -187,6 +201,7 @@ function renderParticipantAssignments(){
     assign.onclick=async()=>{assign.disabled=true;assign.textContent="Guardando…";try{const qty=Number(select.value);const cards=Array.from({length:qty},randomCard);await update(roomRef(currentRoom,`players/${id}`),{cards,assignedAt:Date.now()});}catch(e){alert("No se pudieron asignar los cartones: "+e.message);}finally{assign.disabled=false;assign.textContent=count?"Actualizar":"Asignar";}};
     right.append(select,assign);row.append(left,right);list.append(row);
   });
+  updateAdminListLimit(list);
 }
 function renderAdminRequests(){
   const list=$("adminRequests");if(!list)return;
@@ -478,6 +493,7 @@ function renderWinners(){
     left.innerHTML=`<b>🏆 ${escapeHtml(w.playerName||"Jugador")}</b><div class="muted">${escapeHtml(w.mode||"")}${w.prize?" · "+escapeHtml(w.prize):""} · Cartón ${escapeHtml(w.cardId||"")} · Juego #${Number(w.game||1)}</div><div class="muted">${escapeHtml(when)}</div>`;
     row.append(left);list.append(row);
   });
+  updateAdminListLimit(list);
 }
 function renderGameResults(){
   const list=$("gameResults");
@@ -525,6 +541,7 @@ function renderGameResults(){
     card.append(heading,toggle,details);
     list.append(card);
   });
+  updateAdminListLimit(list);
 }
 async function saveGameBackup(reason, snapshotState){
   if(!isAdmin||!currentRoom)throw new Error("Solo el administrador puede guardar respaldos.");
@@ -575,6 +592,7 @@ function renderBackups(){
     const download=document.createElement("button");download.className="blue";download.textContent="⬇ Descargar JSON";download.onclick=()=>downloadGameBackup(id);
     actions.append(restore,download);card.append(heading,actions);list.append(card);
   });
+  updateAdminListLimit(list);
 }
 async function reviewClaim(playerId,index,status){
   if(!isAdmin)throw new Error("Solo el administrador puede revisar premios.");
