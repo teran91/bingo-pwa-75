@@ -469,7 +469,18 @@ async function openAdmin(){
   };
   qrToggle.onclick=()=>{if(qrContent.style.display==="none")showQrPanel();else{clearTimeout(qrHideTimer);hideQrPanel();}};
   showQrPanel();
-  $("goAssignCards").onclick=()=>{$("participantAssignments").scrollIntoView({behavior:"smooth",block:"center"});};
+  $("goAssignCards").onclick=()=>{
+    const mobilePlayers=$("mobilePlayers");
+    const assignments=$("participantAssignments");
+    if(mobilePlayers)mobilePlayers.open=true;
+    const target=mobilePlayers||assignments;
+    if(target)setTimeout(()=>target.scrollIntoView({behavior:"smooth",block:"start"}),mobilePlayers?120:0);
+    if(assignments){
+      assignments.style.transition="box-shadow .25s ease";
+      assignments.style.boxShadow="0 0 0 3px #facc15,0 0 24px #facc1588";
+      setTimeout(()=>assignments.style.boxShadow="",1800);
+    }
+  };
   onValue(roomRef(currentRoom,"state"),snap=>{state=snap.val()||{called:[]};renderAdmin();});
   onValue(roomRef(currentRoom,"players"),snap=>{
     const nextPlayers=snap.val()||{};
