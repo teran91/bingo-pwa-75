@@ -413,7 +413,23 @@ function showState(s){
  else {const fresh=winners.filter(w=>!shownWinnerIds.has(identified(w)));fresh.forEach(w=>{shownWinnerIds.add(identified(w));revealWinner(w,game);});}
 }
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-async function start(){if(!room){document.getElementById("status").textContent="Falta el código de sala en el enlace.";return}try{const app=initializeApp(firebaseConfig,"bingo-tv-"+room),auth=initializeAuth(app,{persistence:inMemoryPersistence}),db=getDatabase(app);await signInAnonymously(auth);onValue(ref(db,"rooms/"+room+"/state"),snap=>{if(!snap.exists()){document.getElementById("status").textContent="Sala no encontrada.";return}showState(snap.val()||{});document.getElementById("status").textContent="EN VIVO · Sala "+room},err=>{document.getElementById("status").textContent="Error de conexión: "+err.message})}catch(e){document.getElementById("status").textContent="No se pudo conectar: "+e.message}}
+let screenConnected=false;
+async function start(){
+ if(!room){document.getElementById("status").textContent="Falta el código de sala en el enlace.";return}
+ try{
+  const app=initializeApp(firebaseConfig,"bingo-tv-"+room),auth=initializeAuth(app,{persistence:inMemoryPersistence}),db=getDatabase(app);
+  await signInAnonymously(auth);
+  onValue(ref(db,".info/connected"),snap=>{
+   screenConnected=snap.val()===true;
+   document.getElementById("status").textContent=screenConnected?"EN VIVO · Sala "+room:"Sin conexión · Reconectando…";
+  });
+  onValue(ref(db,"rooms/"+room+"/state"),snap=>{
+   if(!snap.exists()){document.getElementById("status").textContent=screenConnected?"Sala no encontrada.":"Sin conexión · Reconectando…";return}
+   showState(snap.val()||{});
+   if(screenConnected)document.getElementById("status").textContent="EN VIVO · Sala "+room;
+  },err=>{document.getElementById("status").textContent="Error de conexión: "+err.message});
+ }catch(e){document.getElementById("status").textContent="No se pudo conectar: "+e.message}
+}
 start();
 </script>
 </body></html>
