@@ -524,3 +524,9 @@ body:has(#home) .wrap>header.top .tag{
 @keyframes playerWinnerIn{from{opacity:0;transform:translate(-50%,-46%) scale(.86)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 @media(max-width:600px){.player-toast-stack{top:10px;right:10px;width:calc(100vw - 20px)}.player-toast{padding:13px 15px}.player-toast-big{min-height:190px}}
 @media(prefers-reduced-motion:reduce){.player-toast,.player-toast-big{animation:none!important}.notification-leave{transition:none!important}}
+/* Última bolita fija mientras el jugador revisa sus cartones */
+#playerGame .player-last-panel{position:sticky;top:0;z-index:120;margin-top:8px!important;padding:12px 14px;background:linear-gradient(145deg,#102b50f5,#071426f5);border:1px solid #facc1588;border-radius:0 0 16px 16px;box-shadow:0 10px 26px #0009;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#playerGame .player-last-panel #playerLast{margin:3px auto 6px}
+#playerGame .player-last-panel .stats{margin-top:4px}
+#playerGame .player-last-panel #playerHistory{margin-top:6px!important}
+@media(max-width:600px){#playerGame .player-last-panel{top:0;padding:8px 10px;border-radius:0 0 14px 14px}#playerGame .player-last-panel #playerLast{font-size:clamp(2.5rem,12vw,4rem);line-height:1.05}}
