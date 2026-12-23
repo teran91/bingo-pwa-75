@@ -47,11 +47,12 @@
 .mobile-fold{display:contents}
 .mobile-fold>summary{display:none}
 .mobile-fold-body{display:contents}
+.mobile-fold:not([open])>.mobile-fold-body{display:contents}
 .mobile-admin-nav{display:none}
 @media(max-width:760px){
  body{padding:0 0 env(safe-area-inset-bottom)}
  .wrap{padding:10px 10px 84px;max-width:100%;overflow-x:hidden}
- #admin>.top{position:sticky;top:0;z-index:30;margin:0 -10px 10px;padding:10px;background:#071426f2;border-bottom:1px solid #ffffff20;backdrop-filter:blur(12px);align-items:flex-start;gap:8px}
+ #admin>.top{position:relative;z-index:30;margin:0 -10px 10px;padding:10px;background:#071426f2;border-bottom:1px solid #ffffff20;backdrop-filter:blur(12px);align-items:flex-start;gap:8px}
  #admin>.top .brand{font-size:.9rem}
  #admin>.top .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%;margin-top:8px}
  #admin>.top{display:block}
@@ -65,7 +66,7 @@
  .live-stat{padding:9px!important;border-radius:10px}
  .live-stat span{font-size:.7rem!important}
  .live-stat b{font-size:1.35rem!important}
- .mobile-admin-nav{display:flex;position:sticky;top:0;z-index:25;gap:7px;overflow-x:auto;padding:8px;margin:0 -2px 12px;background:#091a30ed;border:1px solid #ffffff20;border-radius:13px;scrollbar-width:none;backdrop-filter:blur(12px)}
+ .mobile-admin-nav{display:flex;position:sticky;top:8px;z-index:25;gap:7px;overflow-x:auto;padding:8px;margin:0 -2px 12px;background:#091a30ed;border:1px solid #ffffff20;border-radius:13px;scrollbar-width:none;backdrop-filter:blur(12px)}
  .mobile-admin-nav::-webkit-scrollbar{display:none}
  .mobile-admin-nav a{flex:1 0 auto;text-align:center;text-decoration:none;color:#eaf2ff;background:#17345b;border:1px solid #4775a8;border-radius:10px;padding:10px 12px;font-size:.78rem;font-weight:850;white-space:nowrap}
  .mobile-admin-nav a:active{transform:scale(.97)}
@@ -90,6 +91,7 @@
  .mobile-fold[open]>summary{border-bottom:1px solid #ffffff20}
  .mobile-fold[open] .fold-chevron{transform:rotate(180deg)}
  .mobile-fold-body{display:block;padding:10px}
+ .mobile-fold:not([open])>.mobile-fold-body{display:none}
  .mobile-fold-body>.panel{margin:0!important;padding:12px}
  #mobileQr .grid.two{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
  #mobileQr .qrbox{max-width:100%;padding:7px}
