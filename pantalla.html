@@ -321,6 +321,21 @@ function showLiveRoulette(event){const overlay=document.getElementById("roulette
 
 function showState(s){
  const called=Array.isArray(s.called)?s.called:[],game=Number(s.game||1);
+ const free=s.juegoLibre||{},displayForFree=s.displayMode==="free-preview";
+ let freeStyle=document.getElementById("freePreviewStyles");
+ if(!freeStyle){freeStyle=document.createElement("style");freeStyle.id="freePreviewStyles";freeStyle.textContent='.free-preview-screen{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;text-align:center;padding:4vw;background:radial-gradient(circle at 50% 30%,#1e4b80,#0b1b39 55%,#020817);color:#fff}.free-preview-screen.show{display:flex;animation:reveal .5s ease-out}.free-preview-card{width:min(900px,95vw);padding:clamp(20px,4vw,55px);border:3px solid #facc15;border-radius:28px;background:linear-gradient(145deg,#102b50,#071426);box-shadow:0 0 60px #facc1555}.free-preview-card h1{font-size:clamp(1.6rem,5vw,3.5rem);color:#fde68a}.free-preview-card p{font-size:clamp(1rem,2vw,1.5rem);color:#dbeafe}.free-preview-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:min(55vw,390px);margin:16px auto}.free-preview-grid span{display:grid;place-items:center;aspect-ratio:1;border:1px solid #456080;border-radius:9px;background:#dbeafe;color:#10233d;font-weight:1000}.free-preview-grid span.selected{background:linear-gradient(145deg,#fde047,#f59e0b);border:2px solid #fff2a8;color:#422006}.free-preview-grid span.free{background:linear-gradient(145deg,#1d4ed8,#10264a);border-color:#facc15;color:#fde68a;font-size:.6rem}.free-live-badge{position:fixed;z-index:10;right:10px;bottom:10px;width:clamp(125px,14vw,190px);padding:8px;border:1px solid #facc15;border-radius:12px;background:#071426ed;display:none;text-align:center;color:#fff}.free-live-badge.show{display:block}.free-live-badge b{display:block;color:#fde68a;font-size:clamp(.65rem,1vw,.9rem)}.free-live-badge .free-preview-grid{width:100%;gap:2px;margin:5px auto}.free-live-badge .free-preview-grid span{border-radius:3px;font-size:.48rem}';document.head.append(freeStyle);}
+ let freePreview=document.getElementById("freePreviewScreen");
+ if(!freePreview){freePreview=document.createElement("section");freePreview.id="freePreviewScreen";freePreview.className="free-preview-screen";document.body.append(freePreview);}
+ let freeLive=document.getElementById("freeLiveBadge");
+ if(!freeLive){freeLive=document.createElement("aside");freeLive.id="freeLiveBadge";freeLive.className="free-live-badge";document.body.append(freeLive);}
+ if(["ready","active"].includes(free.status)){
+  const cells=Array.from({length:25},(_,i)=>{const f=i===12,sel=f||!!free.pattern?.[i];return '<span class="'+(sel?'selected ':'')+(f?'free':'')+'">'+(f?'LIBRE':sel?'●':'')+'</span>';}).join("");
+  freePreview.innerHTML='<div class="free-preview-card"><div>🎯 MODALIDAD JUEGO LIBRE</div><h1>'+escapeHtml(free.name||"FIGURA GANADORA")+'</h1><div class="free-preview-grid">'+cells+'</div><p>Esta es la figura que deberán completar. Espera el inicio del administrador.</p></div>';
+  freeLive.innerHTML='<b>🎯 JUEGO LIBRE</b><div class="free-preview-grid">'+cells+'</div>';
+ }
+ freePreview.classList.toggle("show",displayForFree&&free.status==="ready");
+ freeLive.classList.toggle("show",free.status==="active");
+
  const displayMode=s.displayMode||"game";
  const appShell=document.querySelector(".app");
  if(displayMode==="game"&&previousDisplayMode!=="game"){
