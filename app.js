@@ -744,8 +744,11 @@ function renderPlayerFinishedScreen(){
       #playerFinishedScreen .finish-stat{min-width:clamp(105px,22vw,170px);padding:13px 17px;border:1px solid #60a5fa66;border-radius:15px;background:#102b4c}
       #playerFinishedScreen .finish-stat b{display:block;color:#fde047;font-size:clamp(1.8rem,5vw,3rem)}
       #playerFinishedScreen .finish-stat span{color:#cbd5e1;font-size:.78rem;font-weight:850;text-transform:uppercase}
-      #playerFinishedScreen .finish-winners{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin-top:14px}
-      #playerFinishedScreen .finish-winner{padding:10px 14px;border:1px solid #4ade80;border-radius:12px;background:#123322;color:#dcfce7;font-size:clamp(.95rem,2vw,1.2rem);font-weight:850}
+      #playerFinishedScreen .finish-winners{height:clamp(130px,24vh,240px);overflow:hidden;position:relative;margin-top:14px;border:1px solid #4ade8066;border-radius:14px;background:#071a2b88}
+      #playerFinishedScreen .finish-winners-track{display:flex;flex-direction:column;align-items:stretch;gap:9px;padding:10px;animation:playerWinnerScroll 22s linear infinite}
+      #playerFinishedScreen .finish-winner{display:block;flex:0 0 auto;padding:10px 14px;border:1px solid #4ade80;border-radius:12px;background:#123322;color:#dcfce7;font-size:clamp(.95rem,2vw,1.2rem);font-weight:850}
+      @keyframes playerWinnerScroll{from{transform:translateY(0)}to{transform:translateY(-50%)}}
+      #playerFinishedScreen .finish-winners:hover .finish-winners-track{animation-play-state:paused}
       @keyframes playerFinishIn{from{opacity:0;transform:scale(1.025)}to{opacity:1;transform:scale(1)}}
       @keyframes playerFinishLetter{from{transform:translateY(0);filter:brightness(1)}to{transform:translateY(-5px);filter:brightness(1.35)}}
       @media(max-width:480px){#playerFinishedScreen .finish-card{padding:20px 13px;border-radius:19px}#playerFinishedScreen .finish-stats{gap:7px}#playerFinishedScreen .finish-stat{padding:10px 8px}}
@@ -758,8 +761,9 @@ function renderPlayerFinishedScreen(){
     overlay.setAttribute("aria-live","polite");
     document.body.append(overlay);
   }
-  const winnerHtml=winners.length?winners.map(w=>'<span class="finish-winner">🏆 Partida #'+Number(w.game||1)+' · '+escapeHtml(w.playerName||"Jugador")+' · '+escapeHtml(w.mode||"Premio")+'</span>').join(""):'<span class="finish-winner">¡Gracias a todos los participantes!</span>';
-  overlay.innerHTML='<div class="finish-card"><div class="finish-bingo" aria-label="BINGO"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div><div class="finish-kicker">¡RESUMEN GENERAL DE LA SALA!</div><h1> BINGO FINALIZADO </h1><p class="finish-copy">Gracias por ser parte de este bingo.</p><div class="finish-stats"><div class="finish-stat"><b>'+Number(stats.gameCount||game)+'</b><span>Partidas realizadas</span></div><div class="finish-stat"><b>'+Number(stats.participantCount||0)+'</b><span>Participantes totales</span></div><div class="finish-stat"><b>'+Number(stats.calledCount||0)+'</b><span>Bolitas sorteadas</span></div></div><div class="finish-kicker">TODOS LOS GANADORES</div><div class="finish-winners">'+winnerHtml+'</div></div>';
+  const winnerItems=winners.length?winners.map(w=>'<div class="finish-winner">🏆 Partida #'+Number(w.game||1)+' · '+escapeHtml(w.playerName||"Jugador")+' · '+escapeHtml(w.mode||"Premio")+'</div>').join(""):'<div class="finish-winner">¡Gracias a todos los participantes!</div>';
+  const winnerTrack=winnerItems+winnerItems;
+  overlay.innerHTML='<div class="finish-card"><div class="finish-bingo" aria-label="BINGO"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div><div class="finish-kicker">¡RESUMEN GENERAL DE LA SALA!</div><h1> BINGO FINALIZADO </h1><p class="finish-copy">Gracias por ser parte de este bingo.</p><div class="finish-stats"><div class="finish-stat"><b>'+Number(stats.gameCount||game)+'</b><span>Partidas realizadas</span></div><div class="finish-stat"><b>'+Number(stats.participantCount||0)+'</b><span>Participantes totales</span></div><div class="finish-stat"><b>'+Number(stats.calledCount||0)+'</b><span>Bolitas sorteadas</span></div></div><div class="finish-kicker">TODOS LOS GANADORES</div><div class="finish-winners"><div class="finish-winners-track">'+winnerTrack+'</div></div></div>';
 }
 function renderPlayer(){
   renderPlayerFinishedScreen();
