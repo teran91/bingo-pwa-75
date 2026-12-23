@@ -365,12 +365,17 @@ function showState(s){
  }
  if(displayMode==="finished"){
    const results=Array.isArray(s.results)?s.results:[];
-   const result=results.find(r=>Number(r.game)===game)||{game,playerCount:0,calledCount:called.length,winners:(Array.isArray(s.winners)?s.winners:[]).filter(w=>Number(w.game||1)===game)};
-   document.getElementById("finishGame").textContent="#"+game;
-   document.getElementById("finishPlayers").textContent=Number(result.playerCount||0);
-   document.getElementById("finishBalls").textContent=Number(result.calledCount||called.length);
-   const finalWinners=Array.isArray(result.winners)?result.winners:[];
-   document.getElementById("finishWinners").innerHTML=finalWinners.length?finalWinners.map(w=>'<span class="finish-winner">🏆 '+escapeHtml(w.playerName||"Jugador")+' · '+escapeHtml(w.mode||"Premio")+'</span>').join(""):'<span class="finish-winner">¡Gracias a todos los participantes!</span>';
+   const uniqueResults=[...new Map(results.map(item=>[Number(item.game),item])).values()];
+   const stats=s.roomStats||{
+     gameCount:uniqueResults.length||game,
+     participantCount:uniqueResults.reduce((max,item)=>Math.max(max,Number(item.playerCount||0)),0),
+     calledCount:uniqueResults.reduce((sum,item)=>sum+Number(item.calledCount||0),called.length)
+   };
+   document.getElementById("finishGame").textContent=Number(stats.gameCount||game);
+   document.getElementById("finishPlayers").textContent=Number(stats.participantCount||0);
+   document.getElementById("finishBalls").textContent=Number(stats.calledCount||0);
+   const finalWinners=Array.isArray(s.winners)?[...s.winners].sort((a,b)=>Number(a.game||1)-Number(b.game||1)):[];
+   document.getElementById("finishWinners").innerHTML=finalWinners.length?finalWinners.map(w=>'<span class="finish-winner">🏆 Partida #'+Number(w.game||1)+' · '+escapeHtml(w.playerName||"Jugador")+' · '+escapeHtml(w.mode||"Premio")+'</span>').join(""):'<span class="finish-winner">¡Gracias a todos los participantes!</span>';
  }
  if(s.celebration?.id&&s.celebration.id!==lastCelebrationId){lastCelebrationId=s.celebration.id;const age=Date.now()-Number(s.celebration.at||0);if(Number(s.celebration.game||game)===game&&age<30000)showEvent("¡BINGO!","¡FELICITACIONES!");}
  if(s.roulette?.id&&s.roulette.id!==lastRouletteId){lastRouletteId=s.roulette.id;const age=Date.now()-Number(s.roulette.at||0);if(Number(s.roulette.game||game)===game&&age<120000)showLiveRoulette(s.roulette);}
@@ -380,8 +385,8 @@ function showState(s){
  for(let n=1;n<=75;n++){const el=document.getElementById("n"+n);el.classList.toggle("called",called.includes(n));el.classList.toggle("last-called",n===called.at(-1))}
  document.getElementById("history").innerHTML=called.slice(-15).reverse().map(n=>'<span class="chip">'+label(n)+"</span>").join("")||'<span class="chip">Esperando sorteo…</span>';
  const allWinners=Array.isArray(s.winners)?s.winners:Object.values(s.winners||{});
- const winners=allWinners.filter(w=>Number(w.game||1)===game);
- document.getElementById("winners").innerHTML=winners.length?[...winners].reverse().map(w=>'<span class="winner">🏆 '+escapeHtml(w.playerName||"Jugador")+" · "+escapeHtml(w.mode||"Premio")+(w.prize?" · "+escapeHtml(w.prize):"")+"</span>").join(""):'<span class="winner">Aún no hay ganadores</span>';
+ const winners=[...allWinners].sort((a,b)=>Number(a.game||1)-Number(b.game||1));
+ document.getElementById("winners").innerHTML=winners.length?[...winners].reverse().map(w=>'<span class="winner">🏆 Partida #'+Number(w.game||1)+' · '+escapeHtml(w.playerName||"Jugador")+" · "+escapeHtml(w.mode||"Premio")+(w.prize?" · "+escapeHtml(w.prize):"")+"</span>").join(""):'<span class="winner">Aún no hay ganadores</span>';
  const identified=w=>String(w.claimId||[w.playerId,w.cardId,w.game,w.mode].join("_"));
  if(!initializedWinners){winners.forEach(w=>shownWinnerIds.add(identified(w)));initializedWinners=true;if(winners.length)revealWinner(winners[winners.length-1],game);}
  else {const fresh=winners.filter(w=>!shownWinnerIds.has(identified(w)));fresh.forEach(w=>{shownWinnerIds.add(identified(w));revealWinner(w,game);});}
