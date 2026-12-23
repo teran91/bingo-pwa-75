@@ -272,7 +272,7 @@ function launchConfetti(){const colors=["#facc15","#fb923c","#38bdf8","#4ade80",
 function showEvent(title,sub){document.getElementById("eventTitle").textContent=title;document.getElementById("eventSub").textContent=sub;document.body.classList.add("celebrating");document.getElementById("eventOverlay").classList.add("show");launchConfetti();if(eventTimer)clearTimeout(eventTimer);eventTimer=setTimeout(()=>{document.getElementById("eventOverlay").classList.remove("show");document.body.classList.remove("celebrating");if(confettiFrame)cancelAnimationFrame(confettiFrame);confettiCtx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height)},12000)}
 function revealWinner(w,game){
  document.getElementById("winnerName").textContent=w.playerName||"Jugador";
- document.getElementById("winnerMode").textContent=w.mode||"Premio confirmado";
+ document.getElementById("winnerMode").textContent=(w.mode||"Premio confirmado")+(w.prize?" · "+w.prize:"");
  document.getElementById("winnerGame").textContent="PARTIDA #"+game+" · ¡FELICITACIONES!";
  const overlay=document.getElementById("winnerOverlay");overlay.classList.add("show");
  if(winnerTimer)clearTimeout(winnerTimer);
@@ -347,7 +347,7 @@ function showState(s){
  document.getElementById("history").innerHTML=called.slice(-15).reverse().map(n=>'<span class="chip">'+label(n)+"</span>").join("")||'<span class="chip">Esperando sorteo…</span>';
  const allWinners=Array.isArray(s.winners)?s.winners:Object.values(s.winners||{});
  const winners=allWinners.filter(w=>Number(w.game||1)===game);
- document.getElementById("winners").innerHTML=winners.length?[...winners].reverse().map(w=>'<span class="winner">🏆 '+escapeHtml(w.playerName||"Jugador")+" · "+escapeHtml(w.mode||"Premio")+"</span>").join(""):'<span class="winner">Aún no hay ganadores</span>';
+ document.getElementById("winners").innerHTML=winners.length?[...winners].reverse().map(w=>'<span class="winner">🏆 '+escapeHtml(w.playerName||"Jugador")+" · "+escapeHtml(w.mode||"Premio")+(w.prize?" · "+escapeHtml(w.prize):"")+"</span>").join(""):'<span class="winner">Aún no hay ganadores</span>';
  const identified=w=>String(w.claimId||[w.playerId,w.cardId,w.game,w.mode].join("_"));
  if(!initializedWinners){winners.forEach(w=>shownWinnerIds.add(identified(w)));initializedWinners=true;if(winners.length)revealWinner(winners[winners.length-1],game);}
  else {const fresh=winners.filter(w=>!shownWinnerIds.has(identified(w)));fresh.forEach(w=>{shownWinnerIds.add(identified(w));revealWinner(w,game);});}
