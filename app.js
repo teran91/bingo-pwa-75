@@ -254,6 +254,8 @@ async function continueBingoClaim(playerId,index){
   players[playerId]={...p,claims};renderAdmin();
 }
 function showClaimCard(playerId,cardId,claim){
+  // En móvil, ocultar siempre el aviso flotante al abrir cualquier revisión de cartón.
+  minimizeBingoNotice();
   const player=players[playerId];
   const card=(player?.cards||[]).find(item=>String(item.id)===String(cardId));
   if(!card||!Array.isArray(card.numbers)){
