@@ -105,9 +105,9 @@
  #mobileBinguitos .binguito-admin .actions{display:grid;grid-template-columns:1fr 1fr}
  #mobileBinguitos .binguito-admin .actions button{font-size:.75rem;padding:9px 6px}
  #mobileBinguitos .binguito-admin .grid.two{grid-template-columns:1fr!important}
- #mobileBoard .board{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
- #mobileBoard .board .cell{min-width:0;min-height:0;aspect-ratio:1;font-size:.72rem}
- #mobileBoard .board .cell.head{font-size:1rem}
+ #mobileBoard .board{grid-template-columns:repeat(16,minmax(0,1fr));gap:2px}
+ #mobileBoard .board .cell{min-width:0;min-height:0;aspect-ratio:1;font-size:clamp(.48rem,1.8vw,.68rem);padding:0}
+ #mobileBoard .board .cell.head{font-size:.72rem}
  #mobilePlayers .item,#mobileClaims .item,#mobileWinners .item,#mobileResults .item{gap:8px;align-items:flex-start}
  #mobilePlayers .item{flex-wrap:wrap}
  #mobilePlayers .item .actions{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto}
