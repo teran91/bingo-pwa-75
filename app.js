@@ -440,7 +440,7 @@ function startPlayerPresence(){
 }
 function renderPlayer(){
   const called=state.called||[];
-  const playerMessage=$("playerMessage");
+  const playerMessage=$("playerGameMessage");
   const latestClaim=[...playerClaims].sort((a,b)=>(Number(b.reviewedAt||b.createdAt||0)-Number(a.reviewedAt||a.createdAt||0)))[0];
   if(latestClaim){
     playerMessage.classList.remove("hidden","ok","warn");
@@ -456,7 +456,7 @@ function renderPlayer(){
     }
   }
   const assignment=$("assignmentStatus");
-  if(!cardsForPlayer.length){assignment.textContent="Estás en la sala. Espera que el administrador te asigne tus cartones.";assignment.classList.remove("hidden");}else{assignment.textContent=`¡Listo! Tienes ${cardsForPlayer.length} cartón(es) asignado(s).`;assignment.classList.remove("hidden");assignment.classList.remove("warn");assignment.classList.add("ok");}
+  if(!cardsForPlayer.length){assignment.textContent="✓ Ya estás en la sala. Espera que el administrador te asigne tus cartones.";assignment.classList.remove("hidden");}else{assignment.textContent=`¡Listo! Tienes ${cardsForPlayer.length} cartón(es) asignado(s).`;assignment.classList.remove("hidden");assignment.classList.remove("warn");assignment.classList.add("ok");}
   $("playerLast").textContent=ballLabel(called.at(-1));
   $("playerCountCalled").textContent=`${called.length} / 75`;
   const playerStage=state.binguitos||{};const playerPatterns=playerStage.patterns||[];$("playerMode").textContent=playerStage.enabled&&playerStage.status==="active"?"Binguito "+(Number(playerStage.currentIndex||0)+1)+"/"+playerPatterns.length+" · "+(state.mode||""):playerStage.status==="fullcard"?"Cartón completo":state.mode||"Bingo";
@@ -585,6 +585,7 @@ async function joinAsPlayer(){
         joinedAt:previous.joinedAt||Date.now()
       });
       startPlayerPresence();
+      $("player").querySelector(".player-entry-card")?.classList.add("hidden");
       $("playerGame").classList.remove("hidden");$("playerStatus").textContent="Conectado";
       onValue(roomRef(currentRoom,"state"),s=>{state=s.val()||{called:[]};renderPlayer();});
       onValue(roomRef(currentRoom,`players/${uid}`),s=>{const p=s.val();if(p){cardsForPlayer=p.cards||[];playerClaims=p.claims||[];renderPlayer();}});
