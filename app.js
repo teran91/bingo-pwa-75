@@ -18,10 +18,28 @@ const roomRef = (room, path="") => ref(db, `rooms/${room}${path ? "/"+path : ""}
 const safeRoom = s => s.replace(/[^A-Z0-9]/g,"").slice(0,8);
 function show(section){["home","admin","player"].forEach(id=>$(id).classList.toggle("hidden",id!==section));}
 function showAdminHome(loggedIn){
-  const loginPanel=$("adminLoginPanel"),createPanel=$("createRoomPanel");
+  const loginPanel=$("adminLoginPanel"),actions=$("adminHomeActions");
   if(loginPanel)loginPanel.classList.toggle("hidden",!!loggedIn);
-  if(createPanel)createPanel.classList.toggle("hidden",!loggedIn);
+  if(actions)actions.classList.toggle("hidden",!loggedIn);
+  const lastCode=(()=>{try{return localStorage.getItem("bingo75_last_admin_room")||"";}catch{return "";}})();
+  const lastPanel=$("lastRoomPanel"),lastLabel=$("lastRoomCode");
+  if(lastPanel)lastPanel.classList.toggle("hidden",!loggedIn||!lastCode);
+  if(lastLabel)lastLabel.textContent=lastCode||"";
   const status=$("loginStatus");if(status&&loggedIn){status.classList.add("hidden");status.textContent="";}
+}
+async function continueLastAdminRoom(){
+  let code="";try{code=localStorage.getItem("bingo75_last_admin_room")||"";}catch{}
+  if(!code){showAdminHome(true);return;}
+  const snap=await get(roomRef(code,"meta"));
+  if(!snap.exists()){
+    try{localStorage.removeItem("bingo75_last_admin_room");}catch{}
+    showAdminHome(true);
+    statusHome("La última sala ya no está disponible. Puedes crear una sala nueva.");
+    return;
+  }
+  currentRoom=code;
+  history.replaceState({},"",`./admin.html?role=admin&room=${code}`);
+  await openAdmin();
 }
 function makeRoomCode(){return Math.random().toString(36).slice(2,8).toUpperCase();}
 function randomCard(){
@@ -292,6 +310,7 @@ async function openAdmin(){
     msg.textContent="Esta sala solo puede administrarse con la cuenta autorizada.";
     return;
   }
+  try{localStorage.setItem("bingo75_last_admin_room",currentRoom);}catch{}
   $("adminAccessNotice").classList.add("hidden");$("connection").textContent="Conectado";
   const baseUrl=new URL("./",location.href).href;
   const playerUrl=`${baseUrl}?role=player&room=${currentRoom}`;
@@ -646,6 +665,7 @@ async function boot(){
 if($("adminLogin"))$("adminLogin").addEventListener("click",adminLogin);
 if($("adminPassword"))$("adminPassword").addEventListener("keydown",e=>{if(e.key==="Enter")adminLogin();});
 if($("adminLogout"))$("adminLogout").addEventListener("click",async()=>{stopAuto();await signOut(auth);history.replaceState({},"",location.pathname);show("home");showAdminHome(false);});
+$("continueLastRoom")?.addEventListener("click",async()=>{const b=$("continueLastRoom");b.disabled=true;b.textContent="Abriendo sala…";try{await continueLastAdminRoom();}catch(e){statusHome("No se pudo abrir la última sala: "+e.message);}finally{b.disabled=false;b.textContent="↩ Continuar con la última sala";}});
 if($("createRoom"))$("createRoom").addEventListener("click",async()=>{
   if(!auth.currentUser||auth.currentUser.email?.toLowerCase()!==ADMIN_EMAIL){const m=$("loginStatus");m.classList.remove("hidden");m.textContent="Primero inicia sesión en Acceso de administración.";$("adminEmail").focus();return;}
   try{await createRoom();}catch(e){statusHome(e.message);}
