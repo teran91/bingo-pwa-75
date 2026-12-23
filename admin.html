@@ -1,8 +1,46 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#071426"><meta name="description" content="Bingo digital de 75 bolitas"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon-192.svg"><link rel="stylesheet" href="./styles.css"><title>Bingo PWA 75</title><style>.roulette-modal{display:none;position:fixed;inset:0;z-index:100;background:#020817dd;backdrop-filter:blur(8px);padding:18px;align-items:center;justify-content:center;overflow:auto}.roulette-modal.open{display:flex}.roulette-card{width:min(900px,100%);max-height:95vh;overflow:auto;background:#0c1c32;border:1px solid #facc1566;border-radius:20px;padding:20px;box-shadow:0 20px 70px #000a}.roulette-layout{display:grid;grid-template-columns:minmax(240px,1fr) minmax(230px,1fr);gap:22px;align-items:center}.wheel-wrap{position:relative;display:grid;place-items:center}#rouletteWheel{width:min(100%,360px);height:auto;border-radius:50%;box-shadow:0 0 0 5px #f59e0b,0 0 30px #0009;transform-origin:center}.wheel-pointer{position:absolute;z-index:2;top:-8px;left:50%;transform:translateX(-50%);border-left:14px solid transparent;border-right:14px solid transparent;border-top:28px solid #fde047;filter:drop-shadow(0 3px 5px #000)}.keyboard-help{font-size:.85rem;margin:10px 0 0;padding:9px 12px;background:#071426;border:1px solid #29415f;border-radius:10px}.actions button small{font-size:.68rem;opacity:.8;margin-left:4px}@media(max-width:720px){.roulette-layout{grid-template-columns:1fr}.roulette-card{padding:14px}}</style></head>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#071426"><meta name="description" content="Bingo digital de 75 bolitas"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon-192.svg"><link rel="stylesheet" href="./styles.css"><title>Bingo PWA 75</title><style>.roulette-modal{display:none;position:fixed;inset:0;z-index:100;background:#020817dd;backdrop-filter:blur(8px);padding:18px;align-items:center;justify-content:center;overflow:auto}.roulette-modal.open{display:flex}.roulette-card{width:min(900px,100%);max-height:95vh;overflow:auto;background:#0c1c32;border:1px solid #facc1566;border-radius:20px;padding:20px;box-shadow:0 20px 70px #000a}.roulette-layout{display:grid;grid-template-columns:minmax(240px,1fr) minmax(230px,1fr);gap:22px;align-items:center}.wheel-wrap{position:relative;display:grid;place-items:center}#rouletteWheel{width:min(100%,360px);height:auto;border-radius:50%;box-shadow:0 0 0 5px #f59e0b,0 0 30px #0009;transform-origin:center}.wheel-pointer{position:absolute;z-index:2;top:-8px;left:50%;transform:translateX(-50%);border-left:14px solid transparent;border-right:14px solid transparent;border-top:28px solid #fde047;filter:drop-shadow(0 3px 5px #000)}.keyboard-help{font-size:.85rem;margin:10px 0 0;padding:9px 12px;background:#071426;border:1px solid #29415f;border-radius:10px}.actions button small{font-size:.68rem;opacity:.8;margin-left:4px}@media(max-width:720px){.roulette-layout{grid-template-columns:1fr}.roulette-card{padding:14px}}</style>
+<style>
+/* Animación del acceso de jugadores en el panel inicial de administración */
+#home:has(#adminEmail)>.grid.two>.panel:nth-child(2){
+  position:relative;overflow:hidden;
+  border-color:#60a5fa88;
+  background:radial-gradient(circle at 85% 15%,#2563eb55,transparent 45%),linear-gradient(145deg,#12345c,#08172c);
+  animation:playerCardEntrance .8s cubic-bezier(.2,.8,.2,1) both;
+}
+#home:has(#adminEmail)>.grid.two>.panel:nth-child(2):before{
+  content:"👥";display:grid;place-items:center;
+  width:58px;height:58px;margin-bottom:12px;
+  border-radius:17px;font-size:1.9rem;
+  background:linear-gradient(145deg,#2563eb,#0e7490);
+  border:1px solid #93c5fd;box-shadow:0 8px 22px #0005;
+  animation:playersFloat 2.8s ease-in-out infinite;
+}
+#home:has(#adminEmail)>.grid.two>.panel:nth-child(2) h2{
+  color:#bfdbfe;text-shadow:0 0 18px #3b82f688;
+}
+#home:has(#adminEmail)>.grid.two>.panel:nth-child(2) button{
+  background:linear-gradient(110deg,#2563eb,#0ea5e9);
+  border:1px solid #93c5fd;
+  box-shadow:0 8px 22px #1d4ed855;
+  transition:transform .2s ease,filter .2s ease,box-shadow .2s ease;
+}
+#home:has(#adminEmail)>.grid.two>.panel:nth-child(2) button:hover{
+  transform:translateY(-3px);filter:brightness(1.12);
+  box-shadow:0 12px 28px #2563eb66;
+}
+.admin-access-title{animation:accessTitleIn .8s ease both}
+.admin-access-title span{display:inline-block;animation:accessBingoGlow 3s ease-in-out infinite}
+@keyframes playerCardEntrance{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes playersFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-6px) scale(1.04)}}
+@media(prefers-reduced-motion:reduce){
+ #home:has(#adminEmail)>.grid.two>.panel:nth-child(2),#home:has(#adminEmail)>.grid.two>.panel:nth-child(2):before,.admin-access-title,.admin-access-title span{animation:none!important}
+ #home:has(#adminEmail)>.grid.two>.panel:nth-child(2) button{transition:none}
+}
+</style></head>
 <body><main class="wrap">
 <header class="top"><div class="brand">● BINGO 75</div><span class="tag">PLATAFORMA DIGITAL</span></header>
-<section id="home" class="hero panel"><div class="ball">75</div><h1>Bingo <span style="color:#facc15">PWA</span></h1><p>Una sala, dos accesos y todos conectados. Los jugadores participan desde su teléfono y el administrador controla el sorteo en tiempo real.</p><div class="panel" style="max-width:700px;margin:0 auto 18px;text-align:left">
+<section id="home" class="hero panel"><div class="ball">75</div><h1 class="admin-access-title">Bingo <span style="color:#facc15">75</span></h1><p>Una sala, dos accesos y todos conectados. Los jugadores participan desde su teléfono y el administrador controla el sorteo en tiempo real.</p><div class="panel" style="max-width:700px;margin:0 auto 18px;text-align:left">
 <h2>Acceso de administración</h2><p class="muted">Ingresa con la cuenta autorizada para crear y controlar salas desde cualquier dispositivo.</p>
 <div class="field"><label for="adminEmail">Correo electrónico</label><input id="adminEmail" type="email" autocomplete="username" value="" placeholder="correo@ejemplo.com"></div>
 <div class="field"><label for="adminPassword">Contraseña</label><input id="adminPassword" type="password" autocomplete="current-password" placeholder="Tu contraseña"></div>
