@@ -234,8 +234,15 @@ function renderClaims(){
   }else if(notice){notice.remove();}
 
   const bingoClaims=entries.filter(({c})=>c.status==="pending"&&c.mode==="Cartón Lleno (Bingo)"&&Number(c.game||1)===Number(state.game||1));
-  // Un reclamo de Cartón Lleno pendiente mantiene detenido el sorteo automático.
-  if(bingoClaims.length)stopAuto();
+  // Mientras exista algún reclamo de Bingo pendiente, la TV debe mantener el tablero visible.
+  // Al confirmar al ganador, state/winners activa la animación de ganador en pantalla.
+  if(bingoClaims.length){
+    stopAuto();
+    if(state.displayMode!=="game"){
+      state.displayMode="game";
+      set(roomRef(currentRoom,"state/displayMode"),"game").catch(error=>console.warn("No se pudo mantener el tablero mientras se resuelve el Bingo:",error));
+    }
+  }
   const newBingoClaims=bingoClaims.filter(({c})=>!c.continuedAt);
   let bingoNotice=$("bingoWinNotice");
   if(newBingoClaims.length){
