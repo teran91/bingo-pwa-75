@@ -567,5 +567,5 @@ $("openQrScanner")?.addEventListener("click",startQrScanner);
 $("closeQrScanner")?.addEventListener("click",stopQrScanner);
 $("qrScannerModal")?.addEventListener("click",event=>{if(event.target===$("qrScannerModal"))stopQrScanner();});
 window.addEventListener("pagehide",stopQrScanner);
-$("joinRoom").addEventListener("click",async()=>{if(!configured)return;try{if(!auth.currentUser)await signInAnonymously(auth);await joinAsPlayer();}catch(e){statusHome(e.message);}});
+$("joinRoom")?.addEventListener("click",async()=>{if(!configured)return;try{if(!auth.currentUser)await signInAnonymously(auth);await joinAsPlayer();}catch(e){statusHome(e.message);}});
 boot();
