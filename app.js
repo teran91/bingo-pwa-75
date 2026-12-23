@@ -161,17 +161,22 @@ function renderAdmin(){
   renderFreeGamePanel();
 }
 function updateAdminListLimit(list){
-  if(!list||list.dataset.limitItems!=="5")return;
-  const rows=[...list.querySelectorAll(".item")];
+  if(!list||!["participantAssignments","winners","gameResults","backupList"].includes(list.id))return;
+  const rows=[...list.children].filter(row=>row.classList?.contains("item"));
   const expanded=list.dataset.expanded==="true";
   rows.forEach((row,index)=>row.classList.toggle("hidden",!expanded&&index>=5));
   list.querySelector("[data-limit-toggle]")?.remove();
   if(rows.length<=5){list.dataset.expanded="false";return;}
   const toggle=document.createElement("button");
-  toggle.type="button";toggle.className="blue";toggle.dataset.limitToggle="true";
-  toggle.style.marginTop="10px";
+  toggle.type="button";
+  toggle.className="blue";
+  toggle.dataset.limitToggle="true";
+  toggle.style.cssText="display:block;width:100%;margin:12px 0;padding:12px;font-weight:800";
   toggle.textContent=expanded?"Mostrar menos":`Mostrar todos (${rows.length})`;
-  toggle.onclick=()=>{list.dataset.expanded=expanded?"false":"true";updateAdminListLimit(list);};
+  toggle.addEventListener("click",()=>{
+    list.dataset.expanded=expanded?"false":"true";
+    updateAdminListLimit(list);
+  });
   list.append(toggle);
 }
 function renderParticipantAssignments(){
