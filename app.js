@@ -404,10 +404,11 @@ function renderClaims(){
       state.displayMode="bingo-pending";
       set(roomRef(currentRoom,"state/displayMode"),"bingo-pending").catch(error=>console.warn("No se pudo activar la pantalla de resolución de Bingo:",error));
     }
-  }else if(state.displayMode==="bingo-pending"){
-    state.displayMode="game";
-    set(roomRef(currentRoom,"state/displayMode"),"game").catch(error=>console.warn("No se pudo restaurar el tablero después de resolver el Bingo:",error));
   }
+  // No restaurar el tablero desde renderClaims cuando la lista llega vacía:
+  // los listeners de state y players pueden ejecutarse en distinto orden y provocar
+  // un ciclo game/bingo-pending que hace parpadear la pantalla pública. La salida
+  // de la pantalla de espera se gestiona al resolver explícitamente el último reclamo.
   // Mantener el aviso mientras exista cualquier reclamo de Bingo pendiente, incluso si se continuó el sorteo.
   let bingoNotice=$("bingoWinNotice");
   if(resolutionClaims.length){
@@ -656,6 +657,17 @@ async function reviewClaim(playerId,index,status){
   claims[index]={...claim,status,reviewedAt:Date.now()};
   await update(roomRef(currentRoom,`players/${playerId}`),{claims});
   players[playerId]={...p,claims};
+  // Al resolver una solicitud, comprobar el conjunto actualizado antes de devolver
+  // la pantalla pública al tablero. Evita depender del orden de los listeners Firebase.
+  const remainingBingoClaims=Object.values(players||{}).some(player=>(player.claims||[]).some(item=>{
+    const itemStatus=String(item.status||"pending").trim().toLowerCase();
+    const itemMode=String(item.mode||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
+    return !["approved","rejected"].includes(itemStatus)&&(itemMode.includes("bingo")||itemMode.includes("carton lleno"));
+  }));
+  if(!remainingBingoClaims&&state.displayMode==="bingo-pending"){
+    state.displayMode="game";
+    await set(roomRef(currentRoom,"state/displayMode"),"game");
+  }
   if(status==="approved"){
     const stagePattern=(state.binguitos?.patterns||[]).find(x=>x.mode===claim.mode);
     const winner={claimId:claim.claimId||`${playerId}_${claim.cardId}_${claim.game||1}_${claim.mode}`,playerId,playerName:p.name||"Jugador",cardId:claim.cardId||"",mode:claim.mode||"",prize:stagePattern?.prize||"",game:Number(claim.game||1),confirmedAt:Date.now()};
