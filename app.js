@@ -648,19 +648,9 @@ async function reviewClaim(playerId,index,status){
   claims[index]={...claim,status,reviewedAt:Date.now()};
   await update(roomRef(currentRoom,`players/${playerId}`),{claims});
   players[playerId]={...p,claims};
-  // Consultar todos los participantes después de guardar la revisión para no depender
-  // de que los listeners hayan recibido ya los cambios de otros jugadores.
-  const latestPlayersSnap=await get(roomRef(currentRoom,"players"));
-  const latestPlayers=latestPlayersSnap.val()||{};
-  const remainingClaims=Object.values(latestPlayers).some(player=>(player.claims||[]).some(item=>!["approved","rejected"].includes(String(item.status||"pending").trim().toLowerCase())));
-  if(!remainingClaims){
-    state.claimReview={active:false,id:"",count:0,mode:"",updatedAt:Date.now()};
-    await set(roomRef(currentRoom,"state/claimReview"),state.claimReview);
-    if(state.displayMode==="bingo-pending"){
-      state.displayMode="game";
-      await set(roomRef(currentRoom,"state/displayMode"),"game");
-    }
-  }
+
+  // Registrar primero al ganador para que la pantalla pública active su animación
+  // mientras la pantalla «Estamos definiendo al ganador» permanece detrás.
   if(status==="approved"){
     const stagePattern=(state.binguitos?.patterns||[]).find(x=>x.mode===claim.mode);
     const winner={claimId:claim.claimId||`${playerId}_${claim.cardId}_${claim.game||1}_${claim.mode}`,playerId,playerName:p.name||"Jugador",cardId:claim.cardId||"",mode:claim.mode||"",prize:stagePattern?.prize||"",game:Number(claim.game||1),confirmedAt:Date.now()};
@@ -672,6 +662,22 @@ async function reviewClaim(playerId,index,status){
     const cfg=state.binguitos||{},current=(cfg.patterns||[])[Number(cfg.currentIndex)||0];
     if(cfg.enabled&&cfg.status==="active"&&current&&claim.mode===current.mode)await update(roomRef(currentRoom,"state"),{binguitos:{...cfg,status:"between",winnerClaimId:winner.claimId,winnerAt:Date.now()},updatedAt:Date.now()});
     if(claim.mode==="Juego Libre"&&state.juegoLibre?.status==="active")await update(roomRef(currentRoom,"state"),{juegoLibre:{...state.juegoLibre,status:"between",winnerClaimId:winner.claimId,winnerAt:Date.now()},updatedAt:Date.now()});
+  }
+
+  // Comprobar el estado real de todos los jugadores después de guardar la decisión.
+  const latestPlayersSnap=await get(roomRef(currentRoom,"players"));
+  const latestPlayers=latestPlayersSnap.val()||{};
+  const remainingClaims=Object.values(latestPlayers).some(player=>(player.claims||[]).some(item=>!["approved","rejected"].includes(String(item.status||"pending").trim().toLowerCase())));
+  if(!remainingClaims){
+    // Si se confirmó un ganador, darle tiempo a la pantalla pública para mostrar
+    // su animación completa antes de volver a los tableros.
+    if(status==="approved")await new Promise(resolve=>setTimeout(resolve,12500));
+    state.claimReview={active:false,id:"",count:0,mode:"",updatedAt:Date.now()};
+    await set(roomRef(currentRoom,"state/claimReview"),state.claimReview);
+    if(state.displayMode==="bingo-pending"){
+      state.displayMode="game";
+      await set(roomRef(currentRoom,"state/displayMode"),"game");
+    }
   }
 }
 function emptyRoomData(){
