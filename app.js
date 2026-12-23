@@ -601,7 +601,55 @@ function startPlayerPresence(){
     }catch(error){console.warn("No se pudo actualizar la presencia del jugador:",error);}
   });
 }
+function renderPlayerFinishedScreen(){
+  const existing=document.getElementById("playerFinishedScreen");
+  if(state.displayMode!=="finished"){
+    existing?.remove();
+    return;
+  }
+  const game=Number(state.game||1);
+  const results=Array.isArray(state.results)?state.results:[];
+  const result=results.find(r=>Number(r.game)===game)||{
+    game,playerCount:0,calledCount:(state.called||[]).length,
+    winners:(Array.isArray(state.winners)?state.winners:[]).filter(w=>Number(w.game||1)===game)
+  };
+  const winners=Array.isArray(result.winners)?result.winners:[];
+  let overlay=existing;
+  if(!overlay){
+    const style=document.createElement("style");
+    style.id="playerFinishedScreenStyles";
+    style.textContent=`
+      #playerFinishedScreen{position:fixed;inset:0;z-index:25000;display:flex;align-items:center;justify-content:center;overflow:auto;padding:clamp(14px,4vw,34px);background:radial-gradient(ellipse at 50% 0%,#1e40af 0%,#102b50 48%,#020817 100%);color:#f8fafc;text-align:center;animation:playerFinishIn .55s ease-out both}
+      #playerFinishedScreen .finish-card{width:min(920px,100%);max-height:94vh;overflow:auto;padding:clamp(20px,4vw,42px);border:2px solid #facc1588;border-radius:26px;background:linear-gradient(145deg,#0b1d35f2,#102b50f2);box-shadow:0 20px 70px #0009,0 0 50px #facc1522}
+      #playerFinishedScreen .finish-bingo{display:flex;justify-content:center;gap:clamp(5px,1.5vw,13px);margin:0 auto 18px}
+      #playerFinishedScreen .finish-bingo span{display:grid;place-items:center;width:clamp(48px,12vw,100px);aspect-ratio:1;border:2px solid #fde68a;border-radius:clamp(10px,2vw,20px);background:linear-gradient(145deg,#2563eb,#102b50 65%,#071426);color:#fff1a8;font-size:clamp(2rem,8vw,5rem);font-weight:1000;text-shadow:0 0 20px #facc15;box-shadow:0 0 24px #facc1544;animation:playerFinishLetter 2s ease-in-out infinite alternate}
+      #playerFinishedScreen .finish-bingo span:nth-child(2){animation-delay:.12s}#playerFinishedScreen .finish-bingo span:nth-child(3){animation-delay:.24s}#playerFinishedScreen .finish-bingo span:nth-child(4){animation-delay:.36s}#playerFinishedScreen .finish-bingo span:nth-child(5){animation-delay:.48s}
+      #playerFinishedScreen .finish-kicker{color:#fde68a;font-size:clamp(.78rem,2vw,1rem);font-weight:950;letter-spacing:.2em;text-transform:uppercase}
+      #playerFinishedScreen h1{margin:10px 0;font-size:clamp(2rem,7vw,4.4rem);line-height:1.05;font-weight:1000;text-shadow:0 5px 24px #0009}
+      #playerFinishedScreen .finish-copy{margin:12px auto 20px;color:#cbd5e1;font-size:clamp(1rem,2.5vw,1.45rem)}
+      #playerFinishedScreen .finish-stats{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:20px 0}
+      #playerFinishedScreen .finish-stat{min-width:clamp(105px,22vw,170px);padding:13px 17px;border:1px solid #60a5fa66;border-radius:15px;background:#102b4c}
+      #playerFinishedScreen .finish-stat b{display:block;color:#fde047;font-size:clamp(1.8rem,5vw,3rem)}
+      #playerFinishedScreen .finish-stat span{color:#cbd5e1;font-size:.78rem;font-weight:850;text-transform:uppercase}
+      #playerFinishedScreen .finish-winners{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin-top:14px}
+      #playerFinishedScreen .finish-winner{padding:10px 14px;border:1px solid #4ade80;border-radius:12px;background:#123322;color:#dcfce7;font-size:clamp(.95rem,2vw,1.2rem);font-weight:850}
+      @keyframes playerFinishIn{from{opacity:0;transform:scale(1.025)}to{opacity:1;transform:scale(1)}}
+      @keyframes playerFinishLetter{from{transform:translateY(0);filter:brightness(1)}to{transform:translateY(-5px);filter:brightness(1.35)}}
+      @media(max-width:480px){#playerFinishedScreen .finish-card{padding:20px 13px;border-radius:19px}#playerFinishedScreen .finish-stats{gap:7px}#playerFinishedScreen .finish-stat{padding:10px 8px}}
+      @media(prefers-reduced-motion:reduce){#playerFinishedScreen,#playerFinishedScreen *{animation:none!important}}
+    `;
+    document.head.append(style);
+    overlay=document.createElement("section");
+    overlay.id="playerFinishedScreen";
+    overlay.setAttribute("role","status");
+    overlay.setAttribute("aria-live","polite");
+    document.body.append(overlay);
+  }
+  const winnerHtml=winners.length?winners.map(w=>'<span class="finish-winner">🏆 '+escapeHtml(w.playerName||"Jugador")+' · '+escapeHtml(w.mode||"Premio")+'</span>').join(""):'<span class="finish-winner">¡Gracias a todos los participantes!</span>';
+  overlay.innerHTML='<div class="finish-card"><div class="finish-bingo" aria-label="BINGO"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div><div class="finish-kicker">¡GRACIAS POR PARTICIPAR!</div><h1> BINGO FINALIZADO </h1><p class="finish-copy">La partida ha llegado a su fin. Gracias por ser parte de este bingo.</p><div class="finish-stats"><div class="finish-stat"><b>#'+game+'</b><span>Partida</span></div><div class="finish-stat"><b>'+Number(result.playerCount||0)+'</b><span>Participantes</span></div><div class="finish-stat"><b>'+Number(result.calledCount??(state.called||[]).length)+'</b><span>Bolitas sorteadas</span></div></div><div class="finish-kicker">GANADORES</div><div class="finish-winners">'+winnerHtml+'</div></div>';
+}
 function renderPlayer(){
+  renderPlayerFinishedScreen();
   const called=state.called||[];
   const playerMessage=$("playerGameMessage");
   if(playerMessage){playerMessage.textContent="";playerMessage.classList.add("hidden");playerMessage.classList.remove("ok","warn");}
