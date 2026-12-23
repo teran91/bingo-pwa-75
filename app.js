@@ -17,6 +17,12 @@ const statusHome = msg => { $("homeStatus").textContent=msg; $("homeStatus").cla
 const roomRef = (room, path="") => ref(db, `rooms/${room}${path ? "/"+path : ""}`);
 const safeRoom = s => s.replace(/[^A-Z0-9]/g,"").slice(0,8);
 function show(section){["home","admin","player"].forEach(id=>$(id).classList.toggle("hidden",id!==section));}
+function showAdminHome(loggedIn){
+  const loginPanel=$("adminLoginPanel"),createPanel=$("createRoomPanel");
+  if(loginPanel)loginPanel.classList.toggle("hidden",!!loggedIn);
+  if(createPanel)createPanel.classList.toggle("hidden",!loggedIn);
+  const status=$("loginStatus");if(status&&loggedIn){status.classList.add("hidden");status.textContent="";}
+}
 function makeRoomCode(){return Math.random().toString(36).slice(2,8).toUpperCase();}
 function randomCard(){
   const cols=[[],[],[],[],[]];
@@ -612,6 +618,7 @@ async function adminLogin(){
     const credential=await signInWithEmailAndPassword(auth,email,password);uid=credential.user.uid;
     msg.textContent="Sesión iniciada correctamente.";msg.classList.add("ok");
     if(role==="admin"&&roomFromUrl){currentRoom=roomFromUrl;await openAdmin();}
+    else{showAdminHome(true);}
   }catch(e){msg.textContent=e.code==="auth/invalid-credential"?"Correo o contraseña incorrectos.":(e.message||"No se pudo iniciar sesión.");msg.classList.add("warn");}
   finally{button.disabled=false;button.textContent="Ingresar como administrador";}
 }
@@ -625,7 +632,7 @@ async function boot(){
         if(role==="admin"&&roomFromUrl){
           if(user?.email?.toLowerCase()===ADMIN_EMAIL){currentRoom=roomFromUrl;await openAdmin();}
           else {show("home");$("loginStatus").classList.remove("hidden");$("loginStatus").textContent="Inicia sesión con la cuenta de administración para abrir esta sala.";}
-        }else show("home");
+        }else {show("home");showAdminHome(!!user&&user.email?.toLowerCase()===ADMIN_EMAIL);}
       }else{
         if(role==="admin"){location.replace(`./admin.html${location.search}`);return;}
         if(roomFromUrl && role!=="admin"){
@@ -638,7 +645,7 @@ async function boot(){
 }
 if($("adminLogin"))$("adminLogin").addEventListener("click",adminLogin);
 if($("adminPassword"))$("adminPassword").addEventListener("keydown",e=>{if(e.key==="Enter")adminLogin();});
-if($("adminLogout"))$("adminLogout").addEventListener("click",async()=>{stopAuto();await signOut(auth);history.replaceState({},"",location.pathname);show("home");});
+if($("adminLogout"))$("adminLogout").addEventListener("click",async()=>{stopAuto();await signOut(auth);history.replaceState({},"",location.pathname);show("home");showAdminHome(false);});
 if($("createRoom"))$("createRoom").addEventListener("click",async()=>{
   if(!auth.currentUser||auth.currentUser.email?.toLowerCase()!==ADMIN_EMAIL){const m=$("loginStatus");m.classList.remove("hidden");m.textContent="Primero inicia sesión en Acceso de administración.";$("adminEmail").focus();return;}
   try{await createRoom();}catch(e){statusHome(e.message);}
