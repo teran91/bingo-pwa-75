@@ -510,3 +510,17 @@ body:has(#home) .wrap>header.top .tag{
 @keyframes playerLetterFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-2px) scale(1.06)}}
 @keyframes playerPlateShine{55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
 @media(prefers-reduced-motion:reduce){#playerGame .btitle span,#playerGame .btitle span::after{animation:none!important}}
+
+/* Notificaciones temporales de la sala del jugador */
+.player-toast-stack{position:fixed;z-index:10050;top:16px;right:16px;width:min(420px,calc(100vw - 32px));display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.player-toast{display:flex;flex-direction:column;gap:6px;padding:16px 18px;border:1px solid #60a5fa;border-left:5px solid #facc15;border-radius:16px;color:#fff;background:linear-gradient(135deg,#123b78f5,#071426f7);box-shadow:0 14px 38px #0009;animation:playerToastIn .35s ease-out both}
+.player-toast strong{font-size:1rem;font-weight:1000;color:#fde68a}.player-toast span{font-size:.92rem;line-height:1.45;color:#eff6ff}
+.player-toast-big{position:fixed;top:50%;left:50%;width:min(680px,calc(100vw - 30px));min-height:220px;justify-content:center;align-items:center;text-align:center;padding:clamp(28px,6vw,54px);border:3px solid #fde047;border-radius:28px;background:radial-gradient(circle at 50% 0,#2563eb,#102b50 58%,#071426);box-shadow:0 0 0 100vmax #020617bd,0 0 70px #facc1588;transform:translate(-50%,-50%);animation:playerWinnerIn .5s cubic-bezier(.2,.9,.2,1) both}
+.player-toast-big strong{font-size:clamp(1.45rem,5vw,2.7rem);line-height:1.15;color:#fde047;text-shadow:0 0 18px #f59e0b88}.player-toast-big span{font-size:clamp(1.05rem,3vw,1.4rem);font-weight:800}
+.player-notification-history{margin:14px 0;padding:14px;border:1px solid #42618b;border-radius:16px;background:#0b1d35}.player-notification-history h3{margin:0 0 10px;color:#fde68a;font-size:.95rem}
+.player-notification-item{display:flex;flex-direction:column;gap:4px;padding:10px 12px;margin-top:8px;border-radius:10px;background:#142d4e;border-left:3px solid #facc15;color:#eaf2ff}.player-notification-item strong{font-size:.86rem;color:#fde68a}.player-notification-item span{font-size:.84rem;line-height:1.4}
+.notification-leave{opacity:0!important;transform:translateY(-8px) scale(.98)!important;transition:opacity .3s,transform .3s}
+@keyframes playerToastIn{from{opacity:0;transform:translateY(-12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes playerWinnerIn{from{opacity:0;transform:translate(-50%,-46%) scale(.86)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@media(max-width:600px){.player-toast-stack{top:10px;right:10px;width:calc(100vw - 20px)}.player-toast{padding:13px 15px}.player-toast-big{min-height:190px}}
+@media(prefers-reduced-motion:reduce){.player-toast,.player-toast-big{animation:none!important}.notification-leave{transition:none!important}}
