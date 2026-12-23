@@ -222,6 +222,25 @@ html,body{
  .cell.called,.last.pop{animation:none!important}
 }
 
+
+/* Pantalla persistente mientras se decide el ganador del Bingo */
+.bingo-pending-screen{position:fixed;inset:0;z-index:85;display:none;align-items:center;justify-content:center;text-align:center;padding:4vw;overflow:hidden;background:radial-gradient(circle at 50% 35%,#174b79 0,#101b43 48%,#020817 100%)}
+.bingo-pending-screen.show{display:flex;animation:reveal .65s ease-out}
+.bingo-pending-card{position:relative;width:min(1450px,96vw);padding:clamp(24px,5vw,70px);border:4px solid #facc15;border-radius:34px;background:linear-gradient(145deg,#071426f5,#102b52f5);box-shadow:0 0 80px #facc1555,inset 0 0 45px #2563eb33;overflow:hidden}
+.bingo-pending-card:before,.bingo-pending-card:after{content:"";position:absolute;left:50%;top:50%;width:min(80vw,900px);aspect-ratio:1;border:2px solid #facc1533;border-radius:50%;transform:translate(-50%,-50%);animation:ringPulse 5s ease-in-out infinite;pointer-events:none}
+.bingo-pending-card:after{width:min(100vw,1150px);animation-delay:1.2s}
+.bingo-pending-logo{position:relative;z-index:1;display:flex;justify-content:center;gap:clamp(4px,1.5vw,22px);margin:0 auto 22px}
+.bingo-pending-logo span{font-size:clamp(4rem,14vw,11rem);font-weight:1000;line-height:1;background:linear-gradient(120deg,#fff7cc,#f59e0b 25%,#fffbeb 48%,#d97706 70%,#fef08a);background-size:250% auto;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 8px 12px #000b);animation:metalShine 3.8s linear infinite,bingoPendingFloat 1.8s ease-in-out infinite}
+.bingo-pending-logo span:nth-child(2){animation-delay:.12s}.bingo-pending-logo span:nth-child(3){animation-delay:.24s}.bingo-pending-logo span:nth-child(4){animation-delay:.36s}.bingo-pending-logo span:nth-child(5){animation-delay:.48s}
+.bingo-pending-kicker{position:relative;z-index:1;color:#fde68a;font-size:clamp(1.1rem,3vw,2.3rem);font-weight:1000;letter-spacing:.16em;text-transform:uppercase;text-shadow:0 0 20px #f59e0b88}
+.bingo-pending-title{position:relative;z-index:1;margin:14px 0;color:#fff;font-size:clamp(2rem,6vw,5rem);font-weight:1000;text-shadow:0 0 30px #38bdf888}
+.bingo-pending-copy{position:relative;z-index:1;color:#dbeafe;font-size:clamp(1.1rem,2.6vw,2.1rem);font-weight:750;line-height:1.45}
+.bingo-pending-pulse{position:relative;z-index:1;margin:28px auto 0;width:min(420px,75vw);height:7px;border-radius:99px;background:#1e3a8a;overflow:hidden}
+.bingo-pending-pulse:after{content:"";display:block;width:38%;height:100%;border-radius:99px;background:linear-gradient(90deg,#facc15,#fff7ae,#f59e0b);box-shadow:0 0 18px #facc15;animation:bingoPendingScan 2s ease-in-out infinite}
+@keyframes bingoPendingFloat{50%{transform:translateY(-10px) scale(1.06)}}
+@keyframes bingoPendingScan{0%{transform:translateX(-110%)}100%{transform:translateX(370%)}}
+@media(prefers-reduced-motion:reduce){.bingo-pending-screen *{animation:none!important}}
+
 </style>
 </head>
 <body><div class="bg-orbs"><div class="orb one"></div><div class="orb two"></div><div class="orb three"></div></div><canvas id="confettiCanvas"></canvas>
@@ -238,6 +257,7 @@ html,body{
 </footer>
 </div>
 <div class="winner-overlay" id="winnerOverlay" role="alert" aria-live="assertive"><div class="winner-content"><div class="winner-bingo" aria-label="BINGO"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div><div class="trophy">🏆</div><div class="winner-kicker">¡TENEMOS GANADOR!</div><div class="winner-name" id="winnerName">GANADOR</div><div class="winner-mode" id="winnerMode"></div><div class="winner-game" id="winnerGame"></div></div></div>
+<div class="bingo-pending-screen" id="bingoPendingScreen" role="status" aria-live="polite"><div class="bingo-pending-card"><div class="bingo-pending-logo" aria-label="BINGO"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div><div class="bingo-pending-kicker">¡ATENCIÓN, JUGADORES!</div><div class="bingo-pending-title">ESTAMOS DEFINIENDO AL GANADOR</div><div class="bingo-pending-copy">Se están revisando los cartones.<br>Por favor, esperen las instrucciones del administrador.</div><div class="bingo-pending-pulse"></div></div></div>
 <div class="roulette-live" id="rouletteLive"><div class="roulette-live-card"><div class="roulette-live-title">🎡 RULETA DE DESEMPATE</div><div class="roulette-live-wheel-wrap"><div class="roulette-live-pointer"></div><canvas id="rouletteLiveWheel" width="600" height="600"></canvas></div><div class="roulette-live-names" id="rouletteLiveNames"></div><div class="roulette-live-result hidden" id="rouletteLiveResult"></div></div></div>
 
 <div class="screen-state intro-screen" id="introScreen"><div class="screen-state-card intro-card">
@@ -308,6 +328,8 @@ function showState(s){
  }
  previousDisplayMode=displayMode;
  const waiting=document.getElementById("waitingScreen"),finished=document.getElementById("finishedScreen"),intro=document.getElementById("introScreen");
+ const bingoPending=document.getElementById("bingoPendingScreen");
+ bingoPending.classList.toggle("show",displayMode==="bingo-pending");
  const isIntro=displayMode==="intro"&&introFinishedGame!==game;
  const isWaiting=displayMode==="waiting"||(displayMode==="intro"&&introFinishedGame===game);
  if(displayMode!=="intro"&&introTimer){clearTimeout(introTimer);introTimer=null;activeIntroGame=null;}
