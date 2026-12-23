@@ -126,8 +126,27 @@ function renderAdminRequests(){
     actions.append(approve,reject);row.append(label,actions);list.append(row);
   });
 }
+function ensureBingoNoticeStyles(){
+  if(document.getElementById("bingoWinNoticeStyles"))return;
+  const style=document.createElement("style");style.id="bingoWinNoticeStyles";
+  style.textContent=`.bingo-win-notice{position:fixed;z-index:9998;top:100px;right:16px;width:min(540px,calc(100vw - 32px));padding:16px;border:2px solid #facc15;border-radius:16px;background:linear-gradient(135deg,#102b4a,#071426 68%,#422006);color:#fff7cc;box-shadow:0 16px 44px #000b;animation:bingoWinPop .35s ease both}.bingo-win-heading{font-weight:1000;font-size:1.05rem;color:#fde68a;letter-spacing:.02em}.bingo-win-detail{margin:7px 0 12px;line-height:1.45}.bingo-win-actions{display:flex;gap:8px;flex-wrap:wrap}.bingo-win-actions button{flex:1 1 auto;min-height:42px}.claim-highlight{outline:3px solid #facc15!important;box-shadow:0 0 0 5px #facc1544,0 12px 28px #0008!important;animation:claimHighlight .65s ease-in-out 3}@keyframes bingoWinPop{from{opacity:0;transform:translateY(-12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}@keyframes claimHighlight{50%{background:#59430d}}@media(max-width:760px){.bingo-win-notice{top:92px;left:8px;right:8px;width:auto;padding:13px}.bingo-win-heading{font-size:.94rem}.bingo-win-actions{display:grid;grid-template-columns:1fr 1fr}.bingo-win-actions button:last-child{grid-column:1/-1}}@media(prefers-reduced-motion:reduce){.bingo-win-notice,.claim-highlight{animation:none!important}}`;
+  document.head.append(style);
+}
+function focusBingoClaim(playerId,index){
+  const fold=$("mobileClaims");if(fold)fold.open=true;
+  const row=document.getElementById(`claim-${playerId}-${index}`);
+  if(row){row.scrollIntoView({behavior:"smooth",block:"center"});row.classList.remove("claim-highlight");void row.offsetWidth;row.classList.add("claim-highlight");setTimeout(()=>row.classList.remove("claim-highlight"),2600);}
+  else $("claims")?.scrollIntoView({behavior:"smooth",block:"center"});
+}
+async function continueBingoClaim(playerId,index){
+  const p=players[playerId];if(!p)throw new Error("No se encontró al jugador.");
+  const claims=[...(p.claims||[])],claim=claims[index];if(!claim||claim.status!=="pending"||claim.continuedAt)return;
+  claims[index]={...claim,continuedAt:Date.now()};
+  await update(roomRef(currentRoom,`players/${playerId}`),{claims});
+  players[playerId]={...p,claims};renderAdmin();
+}
 function renderClaims(){
-  const list=$("claims"), entries=[];
+  const list=$("claims"),entries=[];
   Object.entries(players).forEach(([id,p])=>(p.claims||[]).forEach((c,i)=>entries.push({id,p,c,i})));
   const cfg=state.binguitos||{},current=(cfg.patterns||[])[Number(cfg.currentIndex)||0];
   const stageClaims=cfg.enabled&&cfg.status==="active"?entries.filter(({c})=>c.status==="pending"&&c.mode===current?.mode&&(!c.binguitoStageId||c.binguitoStageId===current?.id)&&Number(c.game||1)===Number(state.game||1)):[];
@@ -137,18 +156,38 @@ function renderClaims(){
     notice.innerHTML="<b>🔔 ¡Solicitud de Binguito recibida!</b><div style='margin:5px 0 10px'>"+stageClaims.length+" reclamo(s) pendiente(s) para "+escapeHtml(current?.mode||"Binguito")+".</div><button type='button' class='gold' id='resolveBinguitoNotice'>Resolver Binguito</button>";
     notice.querySelector("#resolveBinguitoNotice").onclick=()=>resolveBinguitoClaims();
   }else if(notice){notice.remove();}
+
+  const bingoClaims=entries.filter(({c})=>c.status==="pending"&&c.mode==="Cartón Lleno (Bingo)"&&Number(c.game||1)===Number(state.game||1));
+  const newBingoClaims=bingoClaims.filter(({c})=>!c.continuedAt);
+  let bingoNotice=$("bingoWinNotice");
+  if(newBingoClaims.length){
+    ensureBingoNoticeStyles();
+    const first=newBingoClaims[0],playerName=first.p.name||"Jugador";
+    if(!bingoNotice){bingoNotice=document.createElement("div");bingoNotice.id="bingoWinNotice";bingoNotice.className="bingo-win-notice";document.body.append(bingoNotice);}
+    bingoNotice.innerHTML=`<div class="bingo-win-heading">🏆 ¡ALGUIEN COMPLETÓ EL BINGO!</div><div class="bingo-win-detail"><b>${escapeHtml(playerName)}</b> · Cartón ${escapeHtml(first.c.cardId||"")} · Juego #${Number(first.c.game||1)}${newBingoClaims.length>1?`<div style="margin-top:4px">Hay ${newBingoClaims.length} solicitudes nuevas de Cartón Lleno.</div>`:""}</div><div class="bingo-win-actions"><button type="button" class="blue" id="viewBingoPlayer">👤 Ver jugador</button><button type="button" class="gold" id="continueBingoDraw">▶ Continuar sorteo</button><button type="button" class="primary" id="confirmBingoWinner">🏆 Dar ganador</button></div>`;
+    bingoNotice.querySelector("#viewBingoPlayer").onclick=()=>focusBingoClaim(first.id,first.i);
+    bingoNotice.querySelector("#continueBingoDraw").onclick=async e=>{e.currentTarget.disabled=true;try{await continueBingoClaim(first.id,first.i);}catch(error){alert("No se pudo continuar el sorteo: "+error.message);e.currentTarget.disabled=false;}};
+    bingoNotice.querySelector("#confirmBingoWinner").onclick=async e=>{e.currentTarget.disabled=true;try{await reviewClaim(first.id,first.i,"approved");}catch(error){alert("No se pudo confirmar al ganador: "+error.message);e.currentTarget.disabled=false;}};
+  }else if(bingoNotice){bingoNotice.remove();}
+
   if(!entries.length){list.innerHTML='<p class="muted">Aún no hay solicitudes.</p>';return;}
   list.innerHTML="";
   entries.forEach(({id,p,c,i})=>{
-    const row=document.createElement("div");row.className="item";
-    const left=document.createElement("div");left.innerHTML=`<b>${escapeHtml(p.name||"Jugador")}</b><div class="muted">Cartón ${escapeHtml(c.cardId||"")} · ${escapeHtml(c.mode||"")} · Juego #${Number(c.game||1)}</div>${c.automatic?'<div class="muted">Detección automática</div>':''}`;
+    const row=document.createElement("div");row.className="item";row.id=`claim-${id}-${i}`;
+    const isFullCard=c.mode==="Cartón Lleno (Bingo)";
+    const left=document.createElement("div");
+    left.innerHTML=`<b>${escapeHtml(p.name||"Jugador")}</b><div class="muted">Cartón ${escapeHtml(c.cardId||"")} · ${escapeHtml(c.mode||"")} · Juego #${Number(c.game||1)}</div>${c.automatic?'<div class="muted">Detección automática</div>':""}${isFullCard&&c.continuedAt?'<div class="muted">El sorteo continúa · solicitud pendiente</div>':""}`;
     const right=document.createElement("div");right.className="actions";
-    const tag=document.createElement("span");tag.className="tag "+(c.status==="approved"?"ok":c.status==="rejected"?"rejected":"");tag.textContent=c.status==="approved"?"Validado":c.status==="rejected"?"Rechazado":"Pendiente";
-    right.append(tag);
+    const tag=document.createElement("span");tag.className="tag "+(c.status==="approved"?"ok":c.status==="rejected"?"rejected":"");tag.textContent=c.status==="approved"?"Validado":c.status==="rejected"?"Rechazado":isFullCard&&c.continuedAt?"Sorteo continúa":"Pendiente";right.append(tag);
     const activeBinguito=state.binguitos?.enabled&&["active","between"].includes(state.binguitos?.status)&&c.mode===state.mode&&Number(c.game||1)===Number(state.game||1);
     if(c.status==="pending"&&!activeBinguito){
-      const yes=document.createElement("button");yes.className="primary";yes.textContent="Confirmar ganador";yes.onclick=async()=>{yes.disabled=true;try{await reviewClaim(id,i,"approved");}catch(e){alert("No se pudo confirmar el ganador: "+e.message);yes.disabled=false;}};
-      const no=document.createElement("button");no.className="danger";no.textContent="Rechazar";no.onclick=async()=>{no.disabled=true;try{await reviewClaim(id,i,"rejected");}catch(e){alert("No se pudo rechazar la solicitud: "+e.message);no.disabled=false;}};right.append(yes,no);
+      if(isFullCard){
+        const yes=document.createElement("button");yes.className="primary";yes.textContent="🏆 Dar ganador";yes.onclick=async()=>{yes.disabled=true;try{await reviewClaim(id,i,"approved");}catch(e){alert("No se pudo confirmar el ganador: "+e.message);yes.disabled=false;}};right.append(yes);
+        if(!c.continuedAt){const next=document.createElement("button");next.className="gold";next.textContent="▶ Continuar";next.onclick=async()=>{next.disabled=true;try{await continueBingoClaim(id,i);}catch(e){alert("No se pudo continuar: "+e.message);next.disabled=false;}};right.append(next);}
+      }else{
+        const yes=document.createElement("button");yes.className="primary";yes.textContent="Confirmar ganador";yes.onclick=async()=>{yes.disabled=true;try{await reviewClaim(id,i,"approved");}catch(e){alert("No se pudo confirmar el ganador: "+e.message);yes.disabled=false;}};
+        const no=document.createElement("button");no.className="danger";no.textContent="Rechazar";no.onclick=async()=>{no.disabled=true;try{await reviewClaim(id,i,"rejected");}catch(e){alert("No se pudo rechazar la solicitud: "+e.message);no.disabled=false;}};right.append(yes,no);
+      }
     }
     row.append(left,right);list.append(row);
   });
