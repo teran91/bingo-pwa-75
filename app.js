@@ -194,11 +194,25 @@ function ensureBingoNoticeStyles(){
   style.textContent=`.bingo-win-notice{position:fixed;z-index:9998;top:100px;right:16px;width:min(540px,calc(100vw - 32px));padding:16px;border:2px solid #facc15;border-radius:16px;background:linear-gradient(135deg,#102b4a,#071426 68%,#422006);color:#fff7cc;box-shadow:0 16px 44px #000b;animation:bingoWinPop .35s ease both}.bingo-win-heading{font-weight:1000;font-size:1.05rem;color:#fde68a;letter-spacing:.02em}.bingo-win-detail{margin:7px 0 12px;line-height:1.45}.bingo-win-actions{display:flex;gap:8px;flex-wrap:wrap}.bingo-win-actions button{flex:1 1 auto;min-height:42px}.claim-highlight{outline:3px solid #facc15!important;box-shadow:0 0 0 5px #facc1544,0 12px 28px #0008!important;animation:claimHighlight .65s ease-in-out 3}@keyframes bingoWinPop{from{opacity:0;transform:translateY(-12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}@keyframes claimHighlight{50%{background:#59430d}}@media(max-width:760px){.bingo-win-notice{top:92px;left:8px;right:8px;width:auto;padding:13px}.bingo-win-heading{font-size:.94rem}.bingo-win-actions{display:grid;grid-template-columns:1fr 1fr}.bingo-win-actions button:last-child{grid-column:1/-1}}@media(prefers-reduced-motion:reduce){.bingo-win-notice,.claim-highlight{animation:none!important}}`;
   document.head.append(style);
 }
+function focusClaimsSection(){
+  const fold=$("mobileClaims"),list=$("claims");
+  if(fold)fold.open=true;
+  const target=fold||list;
+  if(target)setTimeout(()=>target.scrollIntoView({behavior:"smooth",block:"start"}),fold?120:0);
+  if(list){
+    list.style.transition="box-shadow .25s ease";
+    list.style.boxShadow="0 0 0 3px #facc15,0 0 24px #facc1588";
+    setTimeout(()=>list.style.boxShadow="",1800);
+  }
+}
 function focusBingoClaim(playerId,index){
-  const fold=$("mobileClaims");if(fold)fold.open=true;
+  focusClaimsSection();
   const row=document.getElementById(`claim-${playerId}-${index}`);
-  if(row){row.scrollIntoView({behavior:"smooth",block:"center"});row.classList.remove("claim-highlight");void row.offsetWidth;row.classList.add("claim-highlight");setTimeout(()=>row.classList.remove("claim-highlight"),2600);}
-  else $("claims")?.scrollIntoView({behavior:"smooth",block:"center"});
+  if(row)setTimeout(()=>{
+    row.scrollIntoView({behavior:"smooth",block:"center"});
+    row.classList.remove("claim-highlight");void row.offsetWidth;row.classList.add("claim-highlight");
+    setTimeout(()=>row.classList.remove("claim-highlight"),2600);
+  },160);
 }
 async function continueBingoClaim(playerId,index){
   const p=players[playerId];if(!p)throw new Error("No se encontró al jugador.");
@@ -216,7 +230,7 @@ function renderClaims(){
   if(stageClaims.length){
     if(!notice){notice=document.createElement("div");notice.id="binguitoClaimNotice";notice.className="notice warn";notice.style.cssText="margin:0 0 12px;padding:14px;border:1px solid #facc15;background:linear-gradient(110deg,#713f12,#422006);color:#fff7cc;border-radius:12px";list.parentElement.insertBefore(notice,list);}
     notice.innerHTML="<b>🔔 ¡Solicitud de Binguito recibida!</b><div style='margin:5px 0 10px'>"+stageClaims.length+" reclamo(s) pendiente(s) para "+escapeHtml(current?.mode||"Binguito")+".</div><button type='button' class='gold' id='resolveBinguitoNotice'>Resolver Binguito</button>";
-    notice.querySelector("#resolveBinguitoNotice").onclick=()=>resolveBinguitoClaims();
+    notice.querySelector("#resolveBinguitoNotice").onclick=()=>{focusClaimsSection();setTimeout(()=>resolveBinguitoClaims(),160);};
   }else if(notice){notice.remove();}
 
   const bingoClaims=entries.filter(({c})=>c.status==="pending"&&c.mode==="Cartón Lleno (Bingo)"&&Number(c.game||1)===Number(state.game||1));
@@ -452,7 +466,7 @@ async function openAdmin(){
     const savedResults=results.some(r=>Number(r.game)===gameNumber)?results:[...results,result];
     await update(roomRef(currentRoom,"state"),{results:savedResults,displayMode:"finished",updatedAt:Date.now()});
   };
-  qr($("playerQR"),playerUrl);qr($("adminQR"),adminUrl);
+  qr($("playerQR"),playerUrl);if($("adminQR"))qr($("adminQR"),adminUrl);
   const qrContent=$("qrAccessContent"),qrToggle=$("toggleQrAccess");
   let qrHideTimer=null;
   const hideQrPanel=()=>{
