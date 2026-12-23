@@ -674,7 +674,7 @@ async function joinAsPlayer(){
       $("playerStatus").textContent="Conectado";
       cardsForPlayer=previous.cards||[];playerClaims=previous.claims||[];
       addPlayerNotification("¡Ya estás en la sala!","Te has conectado correctamente. Espera tus cartones y disfruta del Bingo.",{toastMs:30000});
-      onValue(roomRef(currentRoom,"state"),s=>{state=s.val()||{called:[]};renderPlayer();});
+      let playerCelebrationSnapshotReady=false,lastPlayerCelebrationId=null;onValue(roomRef(currentRoom,"state"),s=>{state=s.val()||{called:[]};const celebration=state.celebration;if(!playerCelebrationSnapshotReady){lastPlayerCelebrationId=celebration?.id||null;playerCelebrationSnapshotReady=true;}else if(celebration?.id&&celebration.id!==lastPlayerCelebrationId&&celebration.type==="bingo"&&Number(celebration.game||1)===Number(state.game||1)){lastPlayerCelebrationId=celebration.id;addPlayerNotification("¡ATENCIÓN! ¡BINGO!","Se ha anunciado un Bingo. Todos los jugadores deben esperar las instrucciones del administrador para continuar.",{big:true});}renderPlayer();});
       onValue(roomRef(currentRoom,"players/"+uid),s=>{
         const p=s.val();if(!p)return;
         const oldCards=cardsForPlayer.length,oldClaims=playerClaims;
