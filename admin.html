@@ -38,6 +38,8 @@
  #home:has(#adminEmail)>.grid.two>.panel:nth-child(2) button{transition:none}
 }
 .binguito-admin{border:1px solid #d6a83b88;background:linear-gradient(145deg,#102b50,#09172c)}.binguito-admin h2{color:#fde68a}.binguito-toggle{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #60a5fa66;border-radius:12px;background:#071426;font-weight:800}.binguito-toggle input{width:20px;height:20px;accent-color:#facc15}.binguito-admin .field{margin:8px 0}.binguito-admin button{min-height:42px}
+
+.binguito-launch-wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}.binguito-launch-wrap button{min-height:42px}
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="brand">● BINGO 75</div><span class="tag">PLATAFORMA DIGITAL</span></header>
@@ -53,7 +55,8 @@
 <section id="admin" class="hidden">
 <div class="top"><div><div class="brand">PANEL DEL ADMINISTRADOR</div><div class="muted">Sala <b id="adminRoomLabel"></b> · <span id="connection">Conectando…</span></div></div><div class="actions"><button id="copyPlayerLink" class="blue">Copiar enlace jugadores</button><button type="button" id="openScreen" class="primary">📺 Abrir pantalla para TV</button><button id="showWaiting" class="blue">⏳ Pantalla de espera</button><button id="showGame" class="blue">🎱 Mostrar tablero</button><button id="finishBingo" class="danger">🏁 Finalizar bingo</button><button id="adminLogout" class="danger">Cerrar sesión</button></div></div>
 <div class="panel admin-live-stats" style="margin:0 0 16px"><div class="top"><div><h2>📊 Estadísticas en vivo</h2><p class="muted">Resumen actualizado automáticamente de esta sala.</p></div><span class="tag ok">EN TIEMPO REAL</span></div><div class="live-stat-grid"><div class="live-stat"><span>Participantes en sala</span><b id="liveParticipants">0</b></div><div class="live-stat"><span>Conectados ahora</span><b id="liveOnline">0</b></div><div class="live-stat"><span>Cartones entregados</span><b id="liveCards">0</b></div><div class="live-stat"><span>Bolitas sorteadas</span><b id="liveCalled">0 / 75</b></div><div class="live-stat"><span>Bolitas restantes</span><b id="liveRemaining">75</b></div></div></div>
-<section class="panel binguito-admin" id="binguitoPanel" style="margin:0 0 16px">
+<div class="binguito-launch-wrap"><button type="button" class="blue" id="toggleBinguitoPanel" aria-expanded="false">🎯 Mostrar modalidad de Binguitos</button><span class="muted">Opcional · El Bingo tradicional permanece sin cambios.</span></div>
+<section class="panel binguito-admin" id="binguitoPanel" style="display:none;margin:0 0 16px">
 <div class="top"><div><h2>🎯 Modalidad de Binguitos</h2><p class="muted">Configura premios rápidos. Al finalizar, el juego continúa con los mismos cartones hasta Cartón Completo.</p></div><span class="tag">OPCIONAL</span></div>
 <label class="binguito-toggle"><input type="checkbox" id="binguitoEnabled"> Activar Binguitos para esta partida</label>
 <div class="grid two" style="margin-top:12px"><div class="field"><label for="binguitoPattern">Patrón del Binguito</label><select id="binguitoPattern"><option value="Cuatro Esquinas">Cuatro Esquinas</option><option value="Diagonal">Diagonal</option><option value="Letra X">Letra X</option><option value="Marco / Orilla">Marco / Orilla</option><option value="Línea Horizontal">Línea Horizontal</option><option value="Línea Vertical">Línea Vertical</option></select></div><div class="field"><label for="binguitoPrize">Nombre del premio (opcional)</label><input id="binguitoPrize" maxlength="50" placeholder="Ej. Premio sorpresa"></div></div>
