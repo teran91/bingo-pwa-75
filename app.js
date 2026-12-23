@@ -16,12 +16,12 @@ let rouletteNames=[], rouletteAngle=0, rouletteBusy=false, rouletteBinguitoCandi
 const claimLocks = new Set();
 let playerNotificationSequence=0;
 function addPlayerNotification(title,message,options={}){
-  const big=!!options.big,toastMs=Number(options.toastMs||30000);
+  const toastMs=10000;
   const stack=$("playerToastStack"),history=$("playerNotificationHistory");
   if(!stack||!history)return;
   const toast=document.createElement("div");
-  toast.className="player-toast"+(big?" player-toast-big":"");
-  const icon=big?"🏆":"🔔";
+  toast.className="player-toast player-toast-big";
+  const icon=options.big?"🏆":"🔔";
   const heading=document.createElement("strong");heading.textContent=icon+" "+title;
   const body=document.createElement("span");body.textContent=message;
   toast.append(heading,body);stack.append(toast);
