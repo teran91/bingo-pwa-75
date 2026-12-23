@@ -57,12 +57,12 @@ select{width:100%;margin-top:8px;background:#142b4d;color:white;border:1px solid
  <div><div class="last"><small>ÚLTIMA BALOTA</small><strong id="lastValue">--</strong></div><div class="counter" id="counter">0 / 75</div></div>
 </header>
 <section class="controls">
- <button class="btn voice on" id="voiceBtn">🔊 Voz · M</button>
- <button class="btn auto" id="autoBtn">▶ Automático · A</button>
- <button class="btn draw" id="drawBtn">🟢 Sacar balota · Espacio</button>
- <button class="btn bingo" id="bingoBtn">🎉 ¡BINGO! · B</button>
- <button class="btn roulette" id="rouletteBtn">🎡 Ruleta · R</button>
- <button class="btn new" id="newGameBtn">🔄 Nuevo juego · N</button>
+ <button class="btn voice on" id="voiceBtn">🔊 Voz</button>
+ <button class="btn auto" id="autoBtn">▶ Automático</button>
+ <button class="btn draw" id="drawBtn">🟢 Sacar balota</button>
+ <button class="btn bingo" id="bingoBtn">🎉 ¡BINGO!</button>
+ <button class="btn roulette" id="rouletteBtn">🎡 Ruleta</button>
+ <button class="btn new" id="newGameBtn">🔄 Nuevo juego</button>
 </section>
 <section class="board-wrap"><main class="board" id="board"></main></section>
 <section class="history"><h2>Historial reciente · últimas 15</h2><div class="history-list" id="historyList"><span class="sub">Aún no han salido balotas</span></div></section>
@@ -110,7 +110,6 @@ document.addEventListener('DOMContentLoaded',()=>{
  $('cancelNewBtn').onclick=()=>modal('confirmModal',false);$('confirmNewBtn').onclick=reset;$('closeRouletteBtn').onclick=()=>modal('rouletteModal',false);$('addParticipantBtn').onclick=addPerson;$('participantInput').onkeydown=e=>{if(e.key==='Enter')addPerson()};$('spinBtn').onclick=spin;
  $('removeWinnerBtn').onclick=()=>{if(winnerIndex>=0){participants.splice(winnerIndex,1);winnerIndex=-1;$('removeWinnerBtn').hidden=true;$('winnerBanner').classList.remove('show');renderPeople();drawWheel()}};
  $('clearParticipantsBtn').onclick=()=>{if(spinning)return;participants=[];winnerIndex=-1;$('removeWinnerBtn').hidden=true;$('winnerBanner').classList.remove('show');renderPeople();drawWheel()};
- document.addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;let k=e.key.toLowerCase();if(e.code==='Space'){e.preventDefault();if(!document.querySelector('.backdrop.open'))draw()}else if(k==='m')$('voiceBtn').click();else if(k==='a')$('autoBtn').click();else if(k==='b')openBingo();else if(k==='r')$('rouletteBtn').click();else if(k==='n')$('newGameBtn').click();else if(k==='escape')document.querySelectorAll('.backdrop').forEach(x=>x.classList.remove('open'))});
  build();render();renderPeople();drawWheel();
 });
 </script>
