@@ -98,8 +98,12 @@ body{padding:clamp(7px,1vw,16px)}
 .finish-stat{min-width:150px;padding:14px 22px;border-radius:16px;background:#102b4c;border:1px solid #60a5fa55}
 .finish-stat b{display:block;font-size:clamp(2rem,4vw,3.5rem);color:#fde047}
 .finish-stat span{font-size:clamp(.8rem,1.3vw,1.1rem);color:#cbd5e1;font-weight:800;text-transform:uppercase}
-.finish-winners{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
-.finish-winner{padding:10px 16px;border-radius:12px;background:#123322;border:1px solid #4ade80;color:#dcfce7;font-size:clamp(1rem,1.8vw,1.5rem);font-weight:850}
+.finish-winners{height:clamp(150px,27vh,280px);overflow:hidden;position:relative;margin-top:16px;border:1px solid #4ade8066;border-radius:15px;background:#071a2b88}
+.finish-winners-track{display:flex;flex-direction:column;gap:10px;padding:12px;animation:screenWinnerScroll 22s linear infinite}
+.finish-winner{display:block;flex:0 0 auto;padding:10px 16px;border-radius:12px;background:#123322;border:1px solid #4ade80;color:#dcfce7;font-size:clamp(1rem,1.8vw,1.5rem);font-weight:850}
+@keyframes screenWinnerScroll{from{transform:translateY(0)}to{transform:translateY(-50%)}}
+.finish-winners:hover .finish-winners-track{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.finish-winners-track{animation:none!important}}
 @media(max-width:700px){.wait-layout{grid-template-columns:1fr;text-align:center}.wait-qr{margin:auto}.screen-state-card{padding:20px}}
 @media(prefers-reduced-motion:reduce){.screen-state:before,.screen-state:after,.animated-bingo span{animation:none!important}}
 
@@ -375,7 +379,8 @@ function showState(s){
    document.getElementById("finishPlayers").textContent=Number(stats.participantCount||0);
    document.getElementById("finishBalls").textContent=Number(stats.calledCount||0);
    const finalWinners=Array.isArray(s.winners)?[...s.winners].sort((a,b)=>Number(a.game||1)-Number(b.game||1)):[];
-   document.getElementById("finishWinners").innerHTML=finalWinners.length?finalWinners.map(w=>'<span class="finish-winner">🏆 Partida #'+Number(w.game||1)+' · '+escapeHtml(w.playerName||"Jugador")+' · '+escapeHtml(w.mode||"Premio")+'</span>').join(""):'<span class="finish-winner">¡Gracias a todos los participantes!</span>';
+   const finalWinnerItems=finalWinners.length?finalWinners.map(w=>'<div class="finish-winner">🏆 Partida #'+Number(w.game||1)+' · '+escapeHtml(w.playerName||"Jugador")+' · '+escapeHtml(w.mode||"Premio")+'</div>').join(""):'<div class="finish-winner">¡Gracias a todos los participantes!</div>';
+   document.getElementById("finishWinners").innerHTML='<div class="finish-winners-track">'+finalWinnerItems+finalWinnerItems+'</div>';
  }
  if(s.celebration?.id&&s.celebration.id!==lastCelebrationId){lastCelebrationId=s.celebration.id;const age=Date.now()-Number(s.celebration.at||0);if(Number(s.celebration.game||game)===game&&age<30000)showEvent("¡BINGO!","¡FELICITACIONES!");}
  if(s.roulette?.id&&s.roulette.id!==lastRouletteId){lastRouletteId=s.roulette.id;const age=Date.now()-Number(s.roulette.at||0);if(Number(s.roulette.game||game)===game&&age<120000)showLiveRoulette(s.roulette);}
@@ -386,7 +391,8 @@ function showState(s){
  document.getElementById("history").innerHTML=called.slice(-15).reverse().map(n=>'<span class="chip">'+label(n)+"</span>").join("")||'<span class="chip">Esperando sorteo…</span>';
  const allWinners=Array.isArray(s.winners)?s.winners:Object.values(s.winners||{});
  const winners=[...allWinners].sort((a,b)=>Number(a.game||1)-Number(b.game||1));
- document.getElementById("winners").innerHTML=winners.length?[...winners].reverse().map(w=>'<span class="winner">🏆 Partida #'+Number(w.game||1)+' · '+escapeHtml(w.playerName||"Jugador")+" · "+escapeHtml(w.mode||"Premio")+(w.prize?" · "+escapeHtml(w.prize):"")+"</span>").join(""):'<span class="winner">Aún no hay ganadores</span>';
+ const boardWinners=[...winners].reverse().slice(0,2);
+ document.getElementById("winners").innerHTML=boardWinners.length?boardWinners.map(w=>'<span class="winner">🏆 Partida #'+Number(w.game||1)+' · '+escapeHtml(w.playerName||"Jugador")+" · "+escapeHtml(w.mode||"Premio")+(w.prize?" · "+escapeHtml(w.prize):"")+"</span>").join(""):'<span class="winner">Aún no hay ganadores</span>';
  const identified=w=>String(w.claimId||[w.playerId,w.cardId,w.game,w.mode].join("_"));
  if(!initializedWinners){winners.forEach(w=>shownWinnerIds.add(identified(w)));initializedWinners=true;if(winners.length)revealWinner(winners[winners.length-1],game);}
  else {const fresh=winners.filter(w=>!shownWinnerIds.has(identified(w)));fresh.forEach(w=>{shownWinnerIds.add(identified(w));revealWinner(w,game);});}
