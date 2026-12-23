@@ -12,7 +12,7 @@ const adminPageFile = location.pathname.toLowerCase().endsWith("admin-movil.html
 const isAdminPage = location.pathname.toLowerCase().endsWith("admin.html") || location.pathname.toLowerCase().endsWith("admin-movil.html");
 const configured = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("REEMPLAZAR") && firebaseConfig.databaseURL && !firebaseConfig.databaseURL.includes("REEMPLAZAR");
 let app, auth, db, uid, currentRoom, isAdmin=false, state={}, players={}, presence={}, autoTimer=null, voiceOn=true, cardsForPlayer=[], playerClaims=[], adminRequests={}, presenceListener=null;
-let databaseConnected=false;
+let databaseConnected=false, firebaseConnected=false, browserOnline=navigator.onLine;
 let rouletteNames=[], rouletteAngle=0, rouletteBusy=false, rouletteBinguitoCandidates=null; let pendingPlayersInitialized=false, previousPendingPlayers=new Set();
 const claimLocks = new Set();
 let playerNotificationSequence=0;
@@ -80,7 +80,8 @@ function addPlayerNotification(title,message,options={}){
 const statusHome = msg => { $("homeStatus").textContent=msg; $("homeStatus").classList.remove("hidden"); };
 const roomRef = (room, path="") => ref(db, `rooms/${room}${path ? "/"+path : ""}`);
 function updateDatabaseConnection(connected){
-  databaseConnected=connected===true;
+  if(typeof connected==="boolean")firebaseConnected=connected;
+  databaseConnected=firebaseConnected&&browserOnline&&navigator.onLine;
   if(!databaseConnected&&autoTimer)stopAuto();
   const label=databaseConnected?"Conectado":"Sin conexión · reconectando…";
   const adminConnection=$("connection");
@@ -88,6 +89,8 @@ function updateDatabaseConnection(connected){
   const playerConnection=$("playerStatus");
   if(playerConnection)playerConnection.textContent=label;
 }
+window.addEventListener("offline",()=>{browserOnline=false;updateDatabaseConnection(false);});
+window.addEventListener("online",()=>{browserOnline=true;updateDatabaseConnection();});
 const safeRoom = s => s.replace(/[^A-Z0-9]/g,"").slice(0,8);
 function show(section){["home","admin","player"].forEach(id=>$(id).classList.toggle("hidden",id!==section));}
 function showAdminHome(loggedIn){
