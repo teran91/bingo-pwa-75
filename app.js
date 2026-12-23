@@ -352,8 +352,14 @@ function renderClaims(){
     notice.querySelector("#resolveBinguitoNotice").onclick=()=>{focusClaimsSection();setTimeout(()=>resolveBinguitoClaims(),160);};
   }else if(notice){notice.remove();}
 
-  const resolutionClaims=entries.filter(({c})=>!["approved","rejected"].includes(String(c.status||"pending").toLowerCase())&&["Cartón Lleno (Bingo)","Juego Libre"].includes(String(c.mode||"").trim())&&Number(c.game||1)===Number(state.game||1));
-  const bingoClaims=resolutionClaims.filter(({c})=>c.mode==="Cartón Lleno (Bingo)");
+  const normalizeClaimMode=value=>String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").trim().toLowerCase();
+  const resolutionClaims=entries.filter(({c})=>{
+    const status=String(c.status||"pending").trim().toLowerCase();
+    const mode=normalizeClaimMode(c.mode);
+    // Una solicitud sin resolver debe seguir visible aunque la partida haya avanzado o el nombre de modalidad tenga una variante.
+    return !["approved","rejected"].includes(status)&&(mode.includes("carton lleno")||mode==="juego libre");
+  });
+  const bingoClaims=resolutionClaims.filter(({c})=>normalizeClaimMode(c.mode).includes("carton lleno"));
   // Pausar el automático ante cualquier solicitud de premio que requiera revisión.
   if(resolutionClaims.length)stopAuto();
   // La pantalla pública muestra la celebración BINGO mientras haya reclamos de Cartón Lleno pendientes.
