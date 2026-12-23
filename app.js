@@ -544,7 +544,13 @@ async function openAdmin(){
     const result={game:gameNumber,playerCount:Object.keys(players).length,calledCount:(state.called||[]).length,winners:gameWinners,finishedAt:Date.now()};
     const results=Array.isArray(state.results)?state.results:[];
     const savedResults=results.some(r=>Number(r.game)===gameNumber)?results:[...results,result];
-    await update(roomRef(currentRoom,"state"),{results:savedResults,displayMode:"finished",updatedAt:Date.now()});
+    const uniqueResults=[...new Map(savedResults.map(item=>[Number(item.game),item])).values()].sort((a,b)=>Number(a.game)-Number(b.game));
+    const roomStats={
+      gameCount:uniqueResults.length,
+      participantCount:Object.keys(players).length,
+      calledCount:uniqueResults.reduce((sum,item)=>sum+Number(item.calledCount||0),0)
+    };
+    await update(roomRef(currentRoom,"state"),{results:uniqueResults,roomStats,displayMode:"finished",updatedAt:Date.now()});
   };
   qr($("playerQR"),playerUrl);if($("adminQR"))qr($("adminQR"),adminUrl);
   const qrContent=$("qrAccessContent"),qrToggle=$("toggleQrAccess");
@@ -714,7 +720,13 @@ function renderPlayerFinishedScreen(){
     game,playerCount:0,calledCount:(state.called||[]).length,
     winners:(Array.isArray(state.winners)?state.winners:[]).filter(w=>Number(w.game||1)===game)
   };
-  const winners=Array.isArray(result.winners)?result.winners:[];
+  const stats=state.roomStats||{
+    gameCount:results.length||game,
+    participantCount:results.reduce((max,item)=>Math.max(max,Number(item.playerCount||0)),0),
+    calledCount:results.reduce((sum,item)=>sum+Number(item.calledCount||0),Number(state.called?.length||0))
+  };
+  const allWinners=Array.isArray(state.winners)?state.winners:[];
+  const winners=[...allWinners].sort((a,b)=>Number(a.game||1)-Number(b.game||1));
   let overlay=existing;
   if(!overlay){
     const style=document.createElement("style");
@@ -746,8 +758,8 @@ function renderPlayerFinishedScreen(){
     overlay.setAttribute("aria-live","polite");
     document.body.append(overlay);
   }
-  const winnerHtml=winners.length?winners.map(w=>'<span class="finish-winner">🏆 '+escapeHtml(w.playerName||"Jugador")+' · '+escapeHtml(w.mode||"Premio")+'</span>').join(""):'<span class="finish-winner">¡Gracias a todos los participantes!</span>';
-  overlay.innerHTML='<div class="finish-card"><div class="finish-bingo" aria-label="BINGO"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div><div class="finish-kicker">¡GRACIAS POR PARTICIPAR!</div><h1> BINGO FINALIZADO </h1><p class="finish-copy">La partida ha llegado a su fin. Gracias por ser parte de este bingo.</p><div class="finish-stats"><div class="finish-stat"><b>#'+game+'</b><span>Partida</span></div><div class="finish-stat"><b>'+Number(result.playerCount||0)+'</b><span>Participantes</span></div><div class="finish-stat"><b>'+Number(result.calledCount??(state.called||[]).length)+'</b><span>Bolitas sorteadas</span></div></div><div class="finish-kicker">GANADORES</div><div class="finish-winners">'+winnerHtml+'</div></div>';
+  const winnerHtml=winners.length?winners.map(w=>'<span class="finish-winner">🏆 Partida #'+Number(w.game||1)+' · '+escapeHtml(w.playerName||"Jugador")+' · '+escapeHtml(w.mode||"Premio")+'</span>').join(""):'<span class="finish-winner">¡Gracias a todos los participantes!</span>';
+  overlay.innerHTML='<div class="finish-card"><div class="finish-bingo" aria-label="BINGO"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div><div class="finish-kicker">¡RESUMEN GENERAL DE LA SALA!</div><h1> BINGO FINALIZADO </h1><p class="finish-copy">Gracias por ser parte de este bingo.</p><div class="finish-stats"><div class="finish-stat"><b>'+Number(stats.gameCount||game)+'</b><span>Partidas realizadas</span></div><div class="finish-stat"><b>'+Number(stats.participantCount||0)+'</b><span>Participantes totales</span></div><div class="finish-stat"><b>'+Number(stats.calledCount||0)+'</b><span>Bolitas sorteadas</span></div></div><div class="finish-kicker">TODOS LOS GANADORES</div><div class="finish-winners">'+winnerHtml+'</div></div>';
 }
 function renderPlayer(){
   renderPlayerFinishedScreen();
