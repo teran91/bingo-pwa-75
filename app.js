@@ -1033,8 +1033,6 @@ function renderPlayer(){
   const called=state.called||[];
   const playerMessage=$("playerGameMessage");
   if(playerMessage){playerMessage.textContent="";playerMessage.classList.add("hidden");playerMessage.classList.remove("ok","warn");}
-  const assignment=$("assignmentStatus");
-  if(!cardsForPlayer.length){assignment.textContent="✓ Ya estás en la sala. Espera que el administrador te asigne tus cartones.";assignment.classList.remove("hidden");}else{assignment.textContent=`¡Listo! Tienes ${cardsForPlayer.length} cartón(es) asignado(s).`;assignment.classList.remove("hidden");assignment.classList.remove("warn");assignment.classList.add("ok");}
   $("playerLast").textContent=ballLabel(called.at(-1));
   $("playerCountCalled").textContent=`${called.length} / 75`;
   const playerStage=state.binguitos||{};const playerPatterns=playerStage.patterns||[];$("playerMode").textContent=state.mode==="Juego Libre"?"Juego Libre":playerStage.enabled&&playerStage.status==="active"?"Binguito "+(Number(playerStage.currentIndex||0)+1)+"/"+playerPatterns.length+" · "+(state.mode||""):playerStage.status==="fullcard"?"Cartón completo":state.mode||"Bingo";
