@@ -60,7 +60,7 @@ function showPlayerNewGameIntro(gameNumber){
   },6500);
 }
 function addPlayerNotification(title,message,options={}){
-  const toastMs=Number(options.toastMs)||10000;
+  const toastMs=10000;
   const stack=$("playerToastStack"),history=$("playerNotificationHistory");
   if(!stack||!history)return;
   const toast=document.createElement("div");
@@ -72,10 +72,11 @@ function addPlayerNotification(title,message,options={}){
   const item=document.createElement("div");item.className="player-notification-item";
   const itemTitle=document.createElement("strong");itemTitle.textContent=icon+" "+title;
   const itemText=document.createElement("span");itemText.textContent=message;
-  item.append(itemTitle,itemText);history.prepend(item);history.classList.remove("hidden");
+  item.append(itemTitle,itemText);history.prepend(item);
+  const notificationButton=$("playerNotificationsButton");
+  if(notificationButton)notificationButton.textContent="🔔 Notificaciones ("+history.querySelectorAll(".player-notification-item").length+")";
   setTimeout(()=>{toast.classList.add("notification-leave");setTimeout(()=>toast.remove(),350);},toastMs);
-  setTimeout(()=>{item.classList.add("notification-leave");setTimeout(()=>item.remove(),350);},30000);
-  setTimeout(()=>{if(!history.children.length)history.classList.add("hidden");},30400);
+  setTimeout(()=>{item.classList.add("notification-leave");setTimeout(()=>{item.remove();const button=$("playerNotificationsButton");if(button)button.textContent="🔔 Notificaciones ("+history.querySelectorAll(".player-notification-item").length+")";},350);},30000);
 }
 const statusHome = msg => { $("homeStatus").textContent=msg; $("homeStatus").classList.remove("hidden"); };
 const roomRef = (room, path="") => ref(db, `rooms/${room}${path ? "/"+path : ""}`);
@@ -1175,13 +1176,13 @@ async function joinAsPlayer(){
       $("playerGameMessage").textContent="";$("playerGameMessage").classList.add("hidden");$("playerGameMessage").classList.remove("ok","warn");
       $("playerStatus").textContent=databaseConnected?"Conectado":"Sin conexión · reconectando…";
       cardsForPlayer=previous.cards||[];playerClaims=previous.claims||[];
-      addPlayerNotification("¡Ya estás en la sala!","Te has conectado correctamente. Espera tus cartones y disfruta del Bingo.",{toastMs:30000});
-      let playerCelebrationSnapshotReady=false,lastPlayerCelebrationId=null,previousPlayerGame=null,lastPlayerReviewId=null;onValue(roomRef(currentRoom,"state"),s=>{state=s.val()||{called:[]};const currentGame=Number(state.game||1);if(previousPlayerGame!==null&&currentGame!==previousPlayerGame){showPlayerNewGameIntro(currentGame);}previousPlayerGame=currentGame;const celebration=state.celebration;if(!playerCelebrationSnapshotReady){lastPlayerCelebrationId=celebration?.id||null;playerCelebrationSnapshotReady=true;}else if(celebration?.id&&celebration.id!==lastPlayerCelebrationId&&celebration.type==="bingo"&&Number(celebration.game||1)===Number(state.game||1)){lastPlayerCelebrationId=celebration.id;addPlayerNotification("¡ATENCIÓN! ¡BINGO!","Se ha anunciado un Bingo. Todos los jugadores deben esperar las instrucciones del administrador para continuar.",{big:true});}const review=state.claimReview||{};if(review.active&&review.id&&review.id!==lastPlayerReviewId){lastPlayerReviewId=review.id;addPlayerNotification("GANADOR EN REVISIÓN","El administrador está revisando el cartón. Todos los jugadores deben esperar la confirmación oficial antes de continuar.",{big:true,toastMs:14000});}else if(!review.active){lastPlayerReviewId=null;}renderPlayer();});
+      addPlayerNotification("¡Ya estás en la sala!","Te has conectado correctamente. Espera tus cartones y disfruta del Bingo.");
+      let playerCelebrationSnapshotReady=false,lastPlayerCelebrationId=null,previousPlayerGame=null,lastPlayerReviewId=null;onValue(roomRef(currentRoom,"state"),s=>{state=s.val()||{called:[]};const currentGame=Number(state.game||1);if(previousPlayerGame!==null&&currentGame!==previousPlayerGame){showPlayerNewGameIntro(currentGame);}previousPlayerGame=currentGame;const celebration=state.celebration;if(!playerCelebrationSnapshotReady){lastPlayerCelebrationId=celebration?.id||null;playerCelebrationSnapshotReady=true;}else if(celebration?.id&&celebration.id!==lastPlayerCelebrationId&&celebration.type==="bingo"&&Number(celebration.game||1)===Number(state.game||1)){lastPlayerCelebrationId=celebration.id;addPlayerNotification("¡ATENCIÓN! ¡BINGO!","Se ha anunciado un Bingo. Todos los jugadores deben esperar las instrucciones del administrador para continuar.",{big:true});}const review=state.claimReview||{};if(review.active&&review.id&&review.id!==lastPlayerReviewId){lastPlayerReviewId=review.id;addPlayerNotification("GANADOR EN REVISIÓN","El administrador está revisando el cartón. Todos los jugadores deben esperar la confirmación oficial antes de continuar.",{big:true});}else if(!review.active){lastPlayerReviewId=null;}renderPlayer();});
       onValue(roomRef(currentRoom,"players/"+uid),s=>{
         const p=s.val();if(!p)return;
         const oldCards=cardsForPlayer.length,oldClaims=playerClaims;
         cardsForPlayer=p.cards||[];playerClaims=p.claims||[];
-        if(oldCards===0&&cardsForPlayer.length>0)addPlayerNotification("¡Tus cartones están listos!","El administrador te asignó "+cardsForPlayer.length+" cartón(es). ¡Mucha suerte!",{toastMs:30000});
+        if(oldCards===0&&cardsForPlayer.length>0)addPlayerNotification("¡Tus cartones están listos!","El administrador te asignó "+cardsForPlayer.length+" cartón(es). ¡Mucha suerte!");
         const previousById=new Map(oldClaims.map(c=>[c.claimId,c]));
         playerClaims.forEach(claim=>{
           const before=previousById.get(claim.claimId);
@@ -1235,6 +1236,7 @@ async function boot(){
     }catch(e){show("home");statusHome(e.message||"No se pudo abrir la sala.");}
   });
 }
+$("playerNotificationsButton")?.addEventListener("click",()=>{const drawer=$("playerNotificationHistory");if(!drawer)return;const opening=drawer.classList.contains("hidden");drawer.classList.toggle("hidden",!opening);$("playerNotificationsButton").setAttribute("aria-expanded",String(opening));});
 if($("adminLogin"))$("adminLogin").addEventListener("click",adminLogin);
 if($("adminPassword"))$("adminPassword").addEventListener("keydown",e=>{if(e.key==="Enter")adminLogin();});
 if($("adminLogout"))$("adminLogout").addEventListener("click",async()=>{stopAuto();await signOut(auth);history.replaceState({},"",location.pathname);show("home");showAdminHome(false);});
