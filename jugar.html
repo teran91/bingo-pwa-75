@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071426">
+<meta name="description" content="Elige cómo jugar Bingo 75: online u offline para PC y celular.">
+<title>Bingo 75 | Centro de juego</title>
+<style>
+:root{color-scheme:dark;--gold:#facc15;--blue:#2563eb;--navy:#071426;--panel:#10233d;--muted:#a7b6c9}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:24px 16px 36px;background:radial-gradient(circle at 15% 0,#1b4780 0,transparent 36%),radial-gradient(circle at 90% 90%,#42236f 0,transparent 35%),linear-gradient(145deg,#06101f,#0c2140);color:#f8fafc;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{width:min(1080px,100%);margin:auto}
+.hero{text-align:center;padding:26px 10px 30px}
+.mark{width:86px;height:86px;border-radius:24px;margin:0 auto 15px;display:grid;place-items:center;background:linear-gradient(145deg,#2563eb,#0b1c39);border:2px solid #facc1588;box-shadow:0 0 35px #2563eb66,0 0 18px #facc1533;font-size:2.6rem;animation:float 3.2s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-7px) rotate(2deg)}}
+h1{font-size:clamp(2.4rem,8vw,4.5rem);line-height:1;margin:0;font-weight:1000;letter-spacing:-2px}
+h1 span{color:var(--gold);text-shadow:0 0 22px #f59e0b66}
+.lead{max-width:650px;margin:14px auto 0;color:#c7d6eb;font-size:1rem;line-height:1.6}
+.kicker{color:#fde68a;font-weight:900;letter-spacing:2px;font-size:.72rem;text-transform:uppercase;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card{position:relative;overflow:hidden;display:flex;flex-direction:column;min-height:270px;padding:22px;border-radius:22px;background:linear-gradient(155deg,#142d50ee,#09182eee);border:1px solid #ffffff25;box-shadow:0 14px 36px #0005;transition:transform .22s,border-color .22s,box-shadow .22s}
+.card:before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,#2563eb,#60a5fa,#facc15)}
+.card:hover{transform:translateY(-6px);border-color:#facc1588;box-shadow:0 20px 42px #0007,0 0 22px #2563eb33}
+.icon{width:58px;height:58px;border-radius:17px;display:grid;place-items:center;background:#1e40af55;border:1px solid #60a5fa66;font-size:1.8rem;margin-bottom:18px}
+.card.offline .icon{background:#854d0e33;border-color:#facc1566}
+.card h2{font-size:1.3rem;margin:0 0 8px}.card p{color:#b8c8dc;line-height:1.5;font-size:.9rem;margin:0 0 18px;flex:1}
+.tag{display:inline-flex;align-self:flex-start;padding:5px 9px;border-radius:99px;background:#1d4ed833;border:1px solid #60a5fa55;color:#bfdbfe;font-size:.7rem;font-weight:850;margin-bottom:12px}
+.offline .tag{background:#854d0e33;border-color:#facc1555;color:#fde68a}
+a.action{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;text-align:center;padding:13px 14px;border-radius:12px;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:white;font-weight:900;box-shadow:0 6px 16px #1d4ed844;transition:filter .2s,transform .2s}
+.offline a.action{background:linear-gradient(135deg,#facc15,#f59e0b);color:#1c2738;box-shadow:0 6px 16px #f59e0b33}
+a.action:hover{filter:brightness(1.1);transform:translateY(-2px)}
+.note{margin:22px auto 0;text-align:center;color:#91a7c4;font-size:.8rem;line-height:1.5}
+footer{text-align:center;margin-top:28px;color:#7187a5;font-size:.75rem}
+@media(max-width:800px){.grid{grid-template-columns:1fr;max-width:540px;margin:auto}.card{min-height:0;padding:20px}.hero{padding-top:14px}.mark{width:72px;height:72px;font-size:2.2rem}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+ <section class="hero">
+  <div class="mark">🎱</div>
+  <div class="kicker">Elige tu experiencia</div>
+  <h1>BINGO <span>75</span></h1>
+  <p class="lead">Bienvenido al centro de juego. Puedes participar en una sala online o disfrutar del bingo offline desde tu computador o celular.</p>
+ </section>
+ <section class="grid" aria-label="Opciones para jugar">
+  <article class="card">
+   <div class="icon">🌐</div><span class="tag">Con conexión a internet</span>
+   <h2>Jugar Online</h2>
+   <p>Ingresa a una sala, escribe tu nombre y apellido y juega con los demás participantes en tiempo real.</p>
+   <a class="action" href="./">Entrar al Bingo Online <span>→</span></a>
+  </article>
+  <article class="card offline">
+   <div class="icon">🖥️</div><span class="tag">Sin conexión · Escritorio</span>
+   <h2>Bingo Offline para PC</h2>
+   <p>Abre el tablero independiente en tu computador. Controla el sorteo, activa la voz y utiliza la ruleta de desempate.</p>
+   <a class="action" href="./bingo-offline-pc.html">Abrir versión PC <span>→</span></a>
+  </article>
+  <article class="card offline">
+   <div class="icon">📱</div><span class="tag">Sin conexión · Táctil</span>
+   <h2>Bingo Offline para celular</h2>
+   <p>Una interfaz optimizada para pantallas pequeñas, con botones grandes y controles cómodos para tocar.</p>
+   <a class="action" href="./bingo-offline-movil.html">Abrir versión móvil <span>→</span></a>
+  </article>
+ </section>
+ <p class="note">Las versiones offline funcionan de manera independiente y no modifican las partidas online.<br>Para jugar online necesitas conexión a internet.</p>
+ <footer>BINGO 75 · Centro de juego</footer>
+</main>
+</body>
+</html>
