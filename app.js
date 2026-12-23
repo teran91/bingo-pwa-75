@@ -352,7 +352,7 @@ function renderClaims(){
     notice.querySelector("#resolveBinguitoNotice").onclick=()=>{focusClaimsSection();setTimeout(()=>resolveBinguitoClaims(),160);};
   }else if(notice){notice.remove();}
 
-  const resolutionClaims=entries.filter(({c})=>c.status==="pending"&&["Cartón Lleno (Bingo)","Juego Libre"].includes(c.mode)&&Number(c.game||1)===Number(state.game||1));
+  const resolutionClaims=entries.filter(({c})=>!["approved","rejected"].includes(String(c.status||"pending").toLowerCase())&&["Cartón Lleno (Bingo)","Juego Libre"].includes(String(c.mode||"").trim())&&Number(c.game||1)===Number(state.game||1));
   const bingoClaims=resolutionClaims.filter(({c})=>c.mode==="Cartón Lleno (Bingo)");
   // Pausar el automático ante cualquier solicitud de premio que requiera revisión.
   if(resolutionClaims.length)stopAuto();
