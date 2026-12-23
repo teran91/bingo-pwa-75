@@ -221,6 +221,71 @@ async function continueBingoClaim(playerId,index){
   await update(roomRef(currentRoom,`players/${playerId}`),{claims});
   players[playerId]={...p,claims};renderAdmin();
 }
+function showClaimCard(playerId,cardId,claim){
+  const player=players[playerId];
+  const card=(player?.cards||[]).find(item=>String(item.id)===String(cardId));
+  if(!card||!Array.isArray(card.numbers)){
+    alert("No se encontró el cartón asignado a este jugador. Actualiza el panel e inténtalo nuevamente.");
+    return;
+  }
+  let modal=document.getElementById("claimCardReviewModal");
+  if(!modal){
+    const style=document.createElement("style");
+    style.id="claimCardReviewStyles";
+    style.textContent=`
+      #claimCardReviewModal{position:fixed;inset:0;z-index:20000;display:none;align-items:center;justify-content:center;padding:14px;background:#020817eF;backdrop-filter:blur(9px)}
+      #claimCardReviewModal.show{display:flex}
+      #claimCardReviewModal .review-card{width:min(620px,100%);max-height:94vh;overflow:auto;padding:clamp(16px,3vw,26px);border:2px solid #facc15;border-radius:22px;background:linear-gradient(145deg,#102b4a,#071426 75%);color:#f8fafc;box-shadow:0 20px 70px #000c}
+      #claimCardReviewModal .review-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+      #claimCardReviewModal .review-top h2{margin:0;color:#fde68a;font-size:clamp(1.15rem,4vw,1.55rem)}
+      #claimCardReviewModal .review-meta{color:#bfdbfe;font-weight:700;line-height:1.55;margin:8px 0 16px}
+      #claimCardReviewModal .review-bingo-head,#claimCardReviewModal .review-bingo-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+      #claimCardReviewModal .review-bingo-head span{display:grid;place-items:center;padding:8px 2px;border-radius:9px;background:linear-gradient(145deg,#2563eb,#1e3a8a);color:#fff;font-size:clamp(1.1rem,5vw,1.55rem);font-weight:1000}
+      #claimCardReviewModal .review-bingo-grid{margin-top:7px}
+      #claimCardReviewModal .review-bingo-cell{aspect-ratio:1;display:grid;place-items:center;border:2px solid #ffffff18;border-radius:10px;background:#e2e8f0;color:#0f172a;font-size:clamp(1rem,4vw,1.35rem);font-weight:1000}
+      #claimCardReviewModal .review-bingo-cell.called{background:linear-gradient(145deg,#fde047,#f59e0b 60%,#ea5808);border-color:#fff2a8;box-shadow:0 0 12px #facc1580}
+      #claimCardReviewModal .review-bingo-cell.free{background:#1d4ed8;color:#fff;border-color:#facc15;font-size:clamp(.62rem,2.8vw,.8rem)}
+      #claimCardReviewModal .review-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px;color:#dbeafe;font-size:.85rem}
+      #claimCardReviewModal .review-dot{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px;margin-right:5px}
+      #claimCardReviewModal .review-close{white-space:nowrap}
+      @media(max-width:420px){#claimCardReviewModal{padding:8px}#claimCardReviewModal .review-card{padding:13px;border-radius:16px}#claimCardReviewModal .review-bingo-head,#claimCardReviewModal .review-bingo-grid{gap:4px}#claimCardReviewModal .review-bingo-cell{border-radius:7px;border-width:1px}}
+      @media(prefers-reduced-motion:no-preference){#claimCardReviewModal.show .review-card{animation:claimCardPop .25s ease-out}}
+      @keyframes claimCardPop{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+    `;
+    document.head.append(style);
+    modal=document.createElement("div");
+    modal.id="claimCardReviewModal";
+    modal.setAttribute("role","dialog");
+    modal.setAttribute("aria-modal","true");
+    modal.setAttribute("aria-labelledby","claimCardReviewTitle");
+    modal.innerHTML='<div class="review-card"><div class="review-top"><div><h2 id="claimCardReviewTitle">🔎 Verificación de cartón</h2><div class="review-meta" id="claimCardReviewMeta"></div></div><button type="button" class="danger review-close" id="claimCardReviewClose">✕ Cerrar</button></div><div class="review-bingo-head"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div><div class="review-bingo-grid" id="claimCardReviewGrid"></div><div class="review-legend"><span><i class="review-dot" style="background:#facc15"></i>Número sorteado</span><span><i class="review-dot" style="background:#e2e8f0"></i>No sorteado</span><span><i class="review-dot" style="background:#1d4ed8;border:1px solid #facc15"></i>Casilla libre</span></div><p class="muted" id="claimCardReviewCount" style="margin:14px 0 0"></p></div>';
+    document.body.append(modal);
+    const close=()=>modal.classList.remove("show");
+    modal.querySelector("#claimCardReviewClose").addEventListener("click",close);
+    modal.addEventListener("click",event=>{if(event.target===modal)close();});
+    modal._closeReview=close;
+  }
+  const called=new Set(state.called||[]);
+  const grid=modal.querySelector("#claimCardReviewGrid");
+  grid.innerHTML="";
+  let marked=0,total=0;
+  card.numbers.forEach((row,rowIndex)=>row.forEach((number,colIndex)=>{
+    const cell=document.createElement("div");
+    const free=Number(number)===0;
+    const hit=!free&&called.has(Number(number));
+    cell.className="review-bingo-cell"+(free?" free":hit?" called":"");
+    cell.textContent=free?"LIBRE":String(number);
+    cell.title=free?"Casilla libre":hit?"Número sorteado":"Número aún no sorteado";
+    if(hit)marked++;
+    if(!free)total++;
+    grid.append(cell);
+  }));
+  const mode=claim?.mode||"Cartón Lleno (Bingo)";
+  const game=Number(claim?.game||state.game||1);
+  modal.querySelector("#claimCardReviewMeta").textContent=(player.name||"Jugador")+" · Cartón "+card.id+" · Partida #"+game+" · "+mode;
+  modal.querySelector("#claimCardReviewCount").textContent=marked+" de "+total+" números del cartón ya fueron sorteados. Revisa el patrón correspondiente antes de confirmar el premio.";
+  modal.classList.add("show");
+}
 function renderClaims(){
   const list=$("claims"),entries=[];
   Object.entries(players).forEach(([id,p])=>(p.claims||[]).forEach((c,i)=>entries.push({id,p,c,i})));
@@ -254,6 +319,8 @@ function renderClaims(){
     const namesSummary=newBingoClaims.slice(0,5).map(x=>escapeHtml(x.p.name||"Jugador")+" · Cartón "+escapeHtml(x.c.cardId||"")).join("<br>");
     bingoNotice.innerHTML=`<div class="bingo-win-heading">🏆 ¡ALGUIEN COMPLETÓ EL BINGO!</div><div class="bingo-win-detail">${newBingoClaims.length>1?`<b>Hay ${newBingoClaims.length} solicitudes nuevas de Cartón Lleno.</b><div style="margin-top:6px">${namesSummary}${newBingoClaims.length>5?"<br>y más participantes…":""}</div>`:`<b>${escapeHtml(playerName)}</b> · Cartón ${escapeHtml(first.c.cardId||"")}`} · Juego #${Number(first.c.game||1)}</div><div class="bingo-win-actions"><button type="button" class="blue" id="viewBingoPlayer">👤 Ver jugador</button><button type="button" class="gold" id="continueBingoDraw">▶ Continuar sorteo</button>${newBingoClaims.length>1?'<button type="button" class="purple" id="rouletteBingoClaims">🎡 Elegir ganador con ruleta</button>':""}<button type="button" class="primary" id="confirmBingoWinner">🏆 Dar ganador</button></div>`;
     bingoNotice.querySelector("#viewBingoPlayer").onclick=()=>focusBingoClaim(first.id,first.i);
+     bingoNotice.querySelector("#viewBingoPlayer").textContent="👁 Ver cartón";
+     bingoNotice.querySelector("#viewBingoPlayer").onclick=()=>showClaimCard(first.id,first.c.cardId,first.c);
     bingoNotice.querySelector("#continueBingoDraw").onclick=async e=>{e.currentTarget.disabled=true;try{await continueBingoClaim(first.id,first.i);}catch(error){alert("No se pudo continuar el sorteo: "+error.message);e.currentTarget.disabled=false;}};
     bingoNotice.querySelector("#confirmBingoWinner").onclick=async e=>{e.currentTarget.disabled=true;try{await reviewClaim(first.id,first.i,"approved");}catch(error){alert("No se pudo confirmar al ganador: "+error.message);e.currentTarget.disabled=false;}};
     const rouletteButton=bingoNotice.querySelector("#rouletteBingoClaims");
@@ -268,6 +335,7 @@ function renderClaims(){
     const left=document.createElement("div");
     left.innerHTML=`<b>${escapeHtml(p.name||"Jugador")}</b><div class="muted">Cartón ${escapeHtml(c.cardId||"")} · ${escapeHtml(c.mode||"")} · Juego #${Number(c.game||1)}</div>${c.automatic?'<div class="muted">Detección automática</div>':""}${isFullCard&&c.continuedAt?'<div class="muted">El sorteo continúa · solicitud pendiente</div>':""}`;
     const right=document.createElement("div");right.className="actions";
+    if(isFullCard){const viewCard=document.createElement("button");viewCard.type="button";viewCard.className="blue";viewCard.textContent="👁 Ver cartón";viewCard.onclick=()=>showClaimCard(id,c.cardId,c);right.append(viewCard);}
     const tag=document.createElement("span");tag.className="tag "+(c.status==="approved"?"ok":c.status==="rejected"?"rejected":"");tag.textContent=c.status==="approved"?"Validado":c.status==="rejected"?"Rechazado":isFullCard&&c.continuedAt?"Sorteo continúa":"Pendiente";right.append(tag);
     const activeBinguito=state.binguitos?.enabled&&["active","between"].includes(state.binguitos?.status)&&c.mode===state.mode&&Number(c.game||1)===Number(state.game||1);
     if(c.status==="pending"&&!activeBinguito){
