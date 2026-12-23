@@ -128,12 +128,30 @@ function renderClaims(){
     row.append(left,right);list.append(row);
   });
 }
+function setBinguitoPanelVisibility(show,animate=true){
+ const panel=$("binguitoPanel"),button=$("toggleBinguitoPanel");if(!panel||!button)return;
+ panel.classList.remove("binguito-enter","binguito-exit");
+ if(show){
+   panel.style.display="block";
+   if(animate){void panel.offsetWidth;panel.classList.add("binguito-enter");}
+   button.setAttribute("aria-expanded","true");
+   button.textContent="✕ Ocultar modalidad de Binguitos";
+ }else{
+   button.setAttribute("aria-expanded","false");
+   button.textContent="🎯 Mostrar modalidad de Binguitos";
+   if(animate&&panel.style.display!=="none"){
+     panel.classList.add("binguito-exit");
+     panel.addEventListener("animationend",()=>{panel.style.display="none";panel.classList.remove("binguito-exit");},{once:true});
+   }else panel.style.display="none";
+ }
+}
 function renderBinguitoPanel(){
- const panel=$("binguitoPanel"),toggle=$("toggleBinguitoPanel"),cfgNow=state.binguitos||{};
- if(panel&&toggle){
+ const panel=$("binguitoPanel"),cfgNow=state.binguitos||{};
+ if(panel){
    const inUse=cfgNow.status==="active"||cfgNow.status==="between"||cfgNow.status==="fullcard";
-   if(inUse){panel.style.display="block";toggle.style.display="none";}
-   else if(toggle.style.display==="none"){toggle.style.display="";}
+   const wasInUse=panel.dataset.binguitoInUse==="true";
+   if(inUse&&!wasInUse)setBinguitoPanelVisibility(true,true);
+   panel.dataset.binguitoInUse=String(inUse);
  }
 
  const cfg=state.binguitos||{enabled:false,patterns:[],currentIndex:0,status:"inactive"},patterns=Array.isArray((state.binguitos||{}).patterns)?state.binguitos.patterns:[],active=cfg.status==="active"||cfg.status==="between";
@@ -340,10 +358,8 @@ async function openAdmin(){
   $("mode").value=state.mode||"Cartón Lleno (Bingo)";
   $("mode").onchange=()=>update(roomRef(currentRoom,"state"),{mode:$("mode").value,updatedAt:Date.now()});
   $("toggleBinguitoPanel").onclick=()=>{
-    const panel=$("binguitoPanel"),button=$("toggleBinguitoPanel"),opening=panel.style.display==="none";
-    panel.style.display=opening?"block":"none";
-    button.setAttribute("aria-expanded",String(opening));
-    button.textContent=opening?"✕ Ocultar modalidad de Binguitos":"🎯 Mostrar modalidad de Binguitos";
+    const panel=$("binguitoPanel"),opening=panel.style.display==="none";
+    setBinguitoPanelVisibility(opening,true);
   };
   $("binguitoEnabled").onchange=()=>{const cfg=state.binguitos||{patterns:[],currentIndex:0,status:"inactive"};if(cfg.status==="active"||cfg.status==="between"){alert("Termina la secuencia antes de desactivar.");$("binguitoEnabled").checked=true;return;}update(roomRef(currentRoom,"state"),{binguitos:{...cfg,enabled:$("binguitoEnabled").checked}});};
   $("addBinguito").onclick=()=>addBinguitoPattern().catch(e=>alert(e.message));$("startBinguitos").onclick=()=>startBinguitoSequence().catch(e=>alert(e.message));$("resolveBinguito").onclick=()=>resolveBinguitoClaims().catch(e=>alert(e.message));$("nextBinguito").onclick=()=>advanceBinguito().catch(e=>alert(e.message));
