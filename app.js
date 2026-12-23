@@ -1237,6 +1237,7 @@ async function boot(){
   });
 }
 $("playerNotificationsButton")?.addEventListener("click",()=>{const drawer=$("playerNotificationHistory");if(!drawer)return;const opening=drawer.classList.contains("hidden");drawer.classList.toggle("hidden",!opening);$("playerNotificationsButton").setAttribute("aria-expanded",String(opening));});
+$("closePlayerNotifications")?.addEventListener("click",()=>{$("playerNotificationHistory")?.classList.add("hidden");$("playerNotificationsButton")?.setAttribute("aria-expanded","false");});
 if($("adminLogin"))$("adminLogin").addEventListener("click",adminLogin);
 if($("adminPassword"))$("adminPassword").addEventListener("keydown",e=>{if(e.key==="Enter")adminLogin();});
 if($("adminLogout"))$("adminLogout").addEventListener("click",async()=>{stopAuto();await signOut(auth);history.replaceState({},"",location.pathname);show("home");showAdminHome(false);});
