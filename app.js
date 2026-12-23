@@ -376,6 +376,26 @@ function renderClaims(){
     const mode=normalizeClaimMode(c.mode);
     return mode.includes("bingo")||mode.includes("carton lleno");
   });
+  // Aviso flotante independiente, con el mismo comportamiento visual que el aviso de cartones pendientes.
+  let winnerToast=document.getElementById("winnerClaimToast");
+  if(resolutionClaims.length){
+    if(!winnerToast){
+      winnerToast=document.createElement("div");
+      winnerToast.id="winnerClaimToast";
+      winnerToast.setAttribute("role","alert");
+      winnerToast.style.cssText="position:fixed!important;top:16px!important;right:16px!important;left:auto!important;width:min(520px,calc(100vw - 32px))!important;z-index:2147483647!important;display:block!important;padding:16px!important;border:2px solid #facc15!important;border-radius:14px!important;background:linear-gradient(120deg,#713f12,#422006)!important;color:#fff7cc!important;box-shadow:0 12px 36px #000c!important;font:700 15px/1.45 system-ui,sans-serif!important";
+      document.body.append(winnerToast);
+    }
+    winnerToast.style.setProperty("display","block","important");
+    winnerToast.style.setProperty("z-index","2147483647","important");
+    winnerToast.style.setProperty("position","fixed","important");
+    winnerToast.style.setProperty("top",window.innerWidth<=760?"86px":"16px","important");
+    const toastNames=resolutionClaims.slice(0,3).map(x=>escapeHtml(x.p.name||"Jugador")).join(", ");
+    winnerToast.innerHTML="<div style='font-size:17px;font-weight:900;margin-bottom:5px'>🏆 ¡HAY UN GANADOR POR REVISAR!</div><div>"+resolutionClaims.length+" solicitud(es) pendiente(s): "+toastNames+(resolutionClaims.length>3?" y más":"")+".</div><button type='button' id='openWinnerClaims' style='margin-top:10px;padding:9px 14px;border:0;border-radius:9px;background:#facc15;color:#422006;font-weight:900;cursor:pointer'>Ver solicitudes de premio</button>";
+    winnerToast.querySelector("#openWinnerClaims").onclick=()=>focusClaimsSection();
+  }else if(winnerToast){
+    winnerToast.remove();
+  }
   // Pausar el automático ante cualquier solicitud de premio que requiera revisión.
   if(resolutionClaims.length)stopAuto();
   // La pantalla pública muestra la celebración BINGO mientras haya reclamos de Cartón Lleno pendientes.
