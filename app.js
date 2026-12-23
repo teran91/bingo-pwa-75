@@ -525,20 +525,7 @@ function startPlayerPresence(){
 function renderPlayer(){
   const called=state.called||[];
   const playerMessage=$("playerGameMessage");
-  const latestClaim=[...playerClaims].sort((a,b)=>(Number(b.reviewedAt||b.createdAt||0)-Number(a.reviewedAt||a.createdAt||0)))[0];
-  if(latestClaim){
-    playerMessage.classList.remove("hidden","ok","warn");
-    if(latestClaim.status==="approved"){
-      playerMessage.classList.add("ok");
-      playerMessage.textContent=`🏆 ¡GANADOR CONFIRMADO! Tu ${latestClaim.mode||"premio"} del cartón ${latestClaim.cardId||""} fue validado por el administrador.`;
-    }else if(latestClaim.status==="rejected"){
-      playerMessage.classList.add("warn");
-      playerMessage.textContent=`La solicitud de ${latestClaim.mode||"premio"} del cartón ${latestClaim.cardId||""} fue rechazada por el administrador.`;
-    }else{
-      playerMessage.classList.add("ok");
-      playerMessage.textContent=`Solicitud de ${latestClaim.mode||"premio"} enviada. Esperando la revisión del administrador.`;
-    }
-  }
+  if(playerMessage){playerMessage.textContent="";playerMessage.classList.add("hidden");playerMessage.classList.remove("ok","warn");}
   const assignment=$("assignmentStatus");
   if(!cardsForPlayer.length){assignment.textContent="✓ Ya estás en la sala. Espera que el administrador te asigne tus cartones.";assignment.classList.remove("hidden");}else{assignment.textContent=`¡Listo! Tienes ${cardsForPlayer.length} cartón(es) asignado(s).`;assignment.classList.remove("hidden");assignment.classList.remove("warn");assignment.classList.add("ok");}
   $("playerLast").textContent=ballLabel(called.at(-1));
@@ -672,7 +659,7 @@ async function joinAsPlayer(){
       const entryCard=$("playerEntryCard"),gameView=$("playerGame");
       if(entryCard){entryCard.classList.add("hidden");entryCard.style.setProperty("display","none","important");}
       gameView.classList.remove("hidden");gameView.style.removeProperty("display");
-      $("playerGameMessage").textContent="✓ Ya estás en la sala. ¡Bienvenido al Bingo!";$("playerGameMessage").classList.remove("hidden","warn");$("playerGameMessage").classList.add("ok");
+      $("playerGameMessage").textContent="";$("playerGameMessage").classList.add("hidden");$("playerGameMessage").classList.remove("ok","warn");
       $("playerStatus").textContent="Conectado";
       cardsForPlayer=previous.cards||[];playerClaims=previous.claims||[];
       addPlayerNotification("¡Ya estás en la sala!","Te has conectado correctamente. Espera tus cartones y disfruta del Bingo.",{toastMs:30000});
