@@ -15,6 +15,49 @@ let app, auth, db, uid, currentRoom, isAdmin=false, state={}, players={}, presen
 let rouletteNames=[], rouletteAngle=0, rouletteBusy=false, rouletteBinguitoCandidates=null; let pendingPlayersInitialized=false, previousPendingPlayers=new Set();
 const claimLocks = new Set();
 let playerNotificationSequence=0;
+function showPlayerNewGameIntro(gameNumber){
+  let overlay=document.getElementById("playerNewGameIntro");
+  if(!overlay){
+    const style=document.createElement("style");
+    style.id="playerNewGameIntroStyles";
+    style.textContent=`
+      #playerNewGameIntro{position:fixed;inset:0;z-index:20000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,3vh,28px);padding:24px;text-align:center;color:#fff;overflow:hidden;background:radial-gradient(ellipse at 50% 18%,#1d4ed8 0%,#102b50 42%,#020817 100%);opacity:0;animation:newGameIntroIn .55s ease-out forwards}
+      #playerNewGameIntro:before,#playerNewGameIntro:after{content:"";position:absolute;width:min(90vw,720px);aspect-ratio:1;border:1px solid #facc1533;border-radius:50%;pointer-events:none;animation:newGameRings 7s ease-out infinite}
+      #playerNewGameIntro:after{width:min(68vw,520px);animation-delay:1s}
+      #playerNewGameIntro .new-game-kicker{position:relative;color:#fde68a;font-weight:1000;letter-spacing:.25em;font-size:clamp(.75rem,2vw,1rem);text-transform:uppercase}
+      #playerNewGameIntro .new-game-letters{position:relative;display:flex;justify-content:center;gap:clamp(5px,2vw,16px);width:100%;max-width:820px}
+      #playerNewGameIntro .new-game-letters span{display:grid;place-items:center;flex:1;max-width:145px;aspect-ratio:1;border:2px solid #fff1a8;border-radius:clamp(12px,3vw,26px);font-size:clamp(2.5rem,12vw,7rem);font-weight:1000;color:#fff5bf;background:linear-gradient(145deg,#2563eb,#102b50 65%,#071426);box-shadow:0 0 0 5px #facc1515,0 0 32px #facc1544,inset 0 2px 12px #ffffff35;text-shadow:0 0 22px #facc15;opacity:0;transform:translateY(38px) scale(.65);animation:newGameLetterIn .65s cubic-bezier(.2,.9,.2,1) forwards,newGameLetterGlow 1.8s ease-in-out 1s infinite alternate}
+      #playerNewGameIntro .new-game-letters span:nth-child(2){animation-delay:.12s,1.12s}
+      #playerNewGameIntro .new-game-letters span:nth-child(3){animation-delay:.24s,1.24s}
+      #playerNewGameIntro .new-game-letters span:nth-child(4){animation-delay:.36s,1.36s}
+      #playerNewGameIntro .new-game-letters span:nth-child(5){animation-delay:.48s,1.48s}
+      #playerNewGameIntro h1{position:relative;margin:0;color:#fff;font-size:clamp(1.7rem,6vw,3.8rem);font-weight:1000;text-shadow:0 5px 24px #0009;animation:newGameTextIn .7s .45s both}
+      #playerNewGameIntro .new-game-luck{position:relative;margin:0;color:#fde68a;font-size:clamp(1.2rem,4vw,2rem);font-weight:950;text-shadow:0 0 20px #f59e0b66;animation:newGameTextIn .7s .65s both}
+      #playerNewGameIntro .new-game-number{position:relative;color:#bfdbfe;font-weight:800;letter-spacing:.12em;font-size:.9rem;animation:newGameTextIn .7s .8s both}
+      #playerNewGameIntro.new-game-out{animation:newGameIntroOut .65s ease-in forwards}
+      @keyframes newGameIntroIn{to{opacity:1}}@keyframes newGameIntroOut{to{opacity:0;visibility:hidden}}
+      @keyframes newGameLetterIn{to{opacity:1;transform:translateY(0) scale(1)}}@keyframes newGameLetterGlow{from{filter:brightness(1)}to{filter:brightness(1.35);box-shadow:0 0 0 7px #facc1522,0 0 48px #facc1588,inset 0 2px 12px #ffffff55}}
+      @keyframes newGameTextIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+      @keyframes newGameRings{0%{transform:scale(.65);opacity:0}35%{opacity:.6}100%{transform:scale(1.2);opacity:0}}
+      @media(max-width:480px){#playerNewGameIntro{gap:18px;padding:16px}#playerNewGameIntro .new-game-letters{gap:5px}#playerNewGameIntro .new-game-letters span{border-radius:10px;border-width:1px}}
+      @media(prefers-reduced-motion:reduce){#playerNewGameIntro,#playerNewGameIntro *{animation:none!important;opacity:1!important;transform:none!important}}
+    `;
+    document.head.append(style);
+    overlay=document.createElement("section");
+    overlay.id="playerNewGameIntro";
+    overlay.setAttribute("role","status");
+    overlay.setAttribute("aria-live","polite");
+    document.body.append(overlay);
+  }
+  clearTimeout(window.playerNewGameIntroTimer);
+  overlay.classList.remove("new-game-out");
+  overlay.innerHTML='<div class="new-game-kicker">BINGO 75 · NUEVA PARTIDA</div><div class="new-game-letters" aria-label="BINGO"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div><h1>¡COMIENZA UN NUEVO JUEGO!</h1><p class="new-game-luck">¡Mucha suerte a todos!</p><div class="new-game-number">PARTIDA #'+Number(gameNumber||1)+'</div>';
+  overlay.style.display="flex";
+  window.playerNewGameIntroTimer=setTimeout(()=>{
+    overlay.classList.add("new-game-out");
+    setTimeout(()=>{if(overlay)overlay.style.display="none";},700);
+  },6500);
+}
 function addPlayerNotification(title,message,options={}){
   const toastMs=10000;
   const stack=$("playerToastStack"),history=$("playerNotificationHistory");
@@ -674,7 +717,7 @@ async function joinAsPlayer(){
       $("playerStatus").textContent="Conectado";
       cardsForPlayer=previous.cards||[];playerClaims=previous.claims||[];
       addPlayerNotification("¡Ya estás en la sala!","Te has conectado correctamente. Espera tus cartones y disfruta del Bingo.",{toastMs:30000});
-      let playerCelebrationSnapshotReady=false,lastPlayerCelebrationId=null;onValue(roomRef(currentRoom,"state"),s=>{state=s.val()||{called:[]};const celebration=state.celebration;if(!playerCelebrationSnapshotReady){lastPlayerCelebrationId=celebration?.id||null;playerCelebrationSnapshotReady=true;}else if(celebration?.id&&celebration.id!==lastPlayerCelebrationId&&celebration.type==="bingo"&&Number(celebration.game||1)===Number(state.game||1)){lastPlayerCelebrationId=celebration.id;addPlayerNotification("¡ATENCIÓN! ¡BINGO!","Se ha anunciado un Bingo. Todos los jugadores deben esperar las instrucciones del administrador para continuar.",{big:true});}renderPlayer();});
+      let playerCelebrationSnapshotReady=false,lastPlayerCelebrationId=null,previousPlayerGame=null;onValue(roomRef(currentRoom,"state"),s=>{state=s.val()||{called:[]};const currentGame=Number(state.game||1);if(previousPlayerGame!==null&&currentGame!==previousPlayerGame){showPlayerNewGameIntro(currentGame);}previousPlayerGame=currentGame;const celebration=state.celebration;if(!playerCelebrationSnapshotReady){lastPlayerCelebrationId=celebration?.id||null;playerCelebrationSnapshotReady=true;}else if(celebration?.id&&celebration.id!==lastPlayerCelebrationId&&celebration.type==="bingo"&&Number(celebration.game||1)===Number(state.game||1)){lastPlayerCelebrationId=celebration.id;addPlayerNotification("¡ATENCIÓN! ¡BINGO!","Se ha anunciado un Bingo. Todos los jugadores deben esperar las instrucciones del administrador para continuar.",{big:true});}renderPlayer();});
       onValue(roomRef(currentRoom,"players/"+uid),s=>{
         const p=s.val();if(!p)return;
         const oldCards=cardsForPlayer.length,oldClaims=playerClaims;
