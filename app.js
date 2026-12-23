@@ -112,7 +112,7 @@ function renderClaims(){
     const right=document.createElement("div");right.className="actions";
     const tag=document.createElement("span");tag.className="tag "+(c.status==="approved"?"ok":c.status==="rejected"?"rejected":"");tag.textContent=c.status==="approved"?"Validado":c.status==="rejected"?"Rechazado":"Pendiente";
     right.append(tag);
-    const activeBinguito=state.binguitos?.enabled&&state.binguitos?.status==="active"&&c.mode===state.mode&&Number(c.game||1)===Number(state.game||1);
+    const activeBinguito=state.binguitos?.enabled&&["active","between"].includes(state.binguitos?.status)&&c.mode===state.mode&&Number(c.game||1)===Number(state.game||1);
     if(c.status==="pending"&&!activeBinguito){
       const yes=document.createElement("button");yes.className="primary";yes.textContent="Confirmar ganador";yes.onclick=async()=>{yes.disabled=true;try{await reviewClaim(id,i,"approved");}catch(e){alert("No se pudo confirmar el ganador: "+e.message);yes.disabled=false;}};
       const no=document.createElement("button");no.className="danger";no.textContent="Rechazar";no.onclick=async()=>{no.disabled=true;try{await reviewClaim(id,i,"rejected");}catch(e){alert("No se pudo rechazar la solicitud: "+e.message);no.disabled=false;}};right.append(yes,no);
@@ -123,7 +123,7 @@ function renderClaims(){
 function renderBinguitoPanel(){
  const cfg=state.binguitos||{enabled:false,patterns:[],currentIndex:0,status:"inactive"},patterns=Array.isArray((state.binguitos||{}).patterns)?state.binguitos.patterns:[],active=cfg.status==="active"||cfg.status==="between";
  const enabled=$("binguitoEnabled"),list=$("binguitoList"),status=$("binguitoStatus");if(!enabled||!list||!status)return;enabled.checked=!!cfg.enabled;
- const current=patterns[Number(cfg.currentIndex)||0];
+ const current=patterns[Number(cfg.currentIndex)||0];const modeSelect=$("mode");if(modeSelect){modeSelect.value=state.mode||"Cartón Lleno (Bingo)";modeSelect.disabled=active||cfg.status==="fullcard";}
  if(!patterns.length)list.innerHTML='<p class="muted">Todavía no hay Binguitos configurados.</p>';else{list.innerHTML="";patterns.forEach((x,i)=>{const row=document.createElement("div");row.className="item";const info=document.createElement("div");info.innerHTML="<b>"+(i+1)+". "+escapeHtml(x.mode)+"</b><div class=\"muted\">"+escapeHtml(x.prize||"Premio rápido")+"</div>";if(i===Number(cfg.currentIndex||0)&&active){const tag=document.createElement("span");tag.className="tag ok";tag.textContent=cfg.status==="between"?"Ganador confirmado":"En juego";info.append(tag);}const del=document.createElement("button");del.className="danger";del.textContent="Quitar";del.disabled=active;del.onclick=async()=>update(roomRef(currentRoom,"state"),{binguitos:{...cfg,patterns:patterns.filter((_,j)=>j!==i),currentIndex:0,status:"inactive"}});row.append(info,del);list.append(row);});}
  if(!cfg.enabled)status.textContent="Binguitos desactivados. El Bingo tradicional sigue funcionando normalmente.";else if(cfg.status==="active"&&current)status.textContent="EN JUEGO: Binguito "+(Number(cfg.currentIndex)+1)+"/"+patterns.length+" · "+current.mode+" · "+(current.prize||"Premio rápido");else if(cfg.status==="between"&&current)status.textContent="Ganador confirmado para "+current.mode+". Pulsa Siguiente Binguito / Cartón completo.";else if(cfg.status==="fullcard")status.textContent="Binguitos terminados. Continúa la partida por CARTÓN COMPLETO.";else status.textContent=patterns.length+" Binguito(s) configurado(s).";
  $("startBinguitos").disabled=!cfg.enabled||!patterns.length||active||cfg.status==="fullcard";$("resolveBinguito").disabled=cfg.status!=="active";$("nextBinguito").disabled=cfg.status!=="between";$("binguitoPattern").disabled=active;$("binguitoPrize").disabled=active;$("addBinguito").disabled=active;
@@ -162,7 +162,7 @@ function renderWinners(){
     const row=document.createElement("div");row.className="item";
     const when=w.confirmedAt?new Date(w.confirmedAt).toLocaleString():"";
     const left=document.createElement("div");
-    left.innerHTML=`<b>🏆 ${escapeHtml(w.playerName||"Jugador")}</b><div class="muted">${escapeHtml(w.mode||"")} · Cartón ${escapeHtml(w.cardId||"")} · Juego #${Number(w.game||1)}</div><div class="muted">${escapeHtml(when)}</div>`;
+    left.innerHTML=`<b>🏆 ${escapeHtml(w.playerName||"Jugador")}</b><div class="muted">${escapeHtml(w.mode||"")}${w.prize?" · "+escapeHtml(w.prize):""} · Cartón ${escapeHtml(w.cardId||"")} · Juego #${Number(w.game||1)}</div><div class="muted">${escapeHtml(when)}</div>`;
     row.append(left);list.append(row);
   });
 }
@@ -222,8 +222,10 @@ async function reviewClaim(playerId,index,status){
   if(claim.status!=="pending")return;
   claims[index]={...claim,status,reviewedAt:Date.now()};
   await update(roomRef(currentRoom,`players/${playerId}`),{claims});
+  players[playerId]={...p,claims};
   if(status==="approved"){
-    const winner={claimId:claim.claimId||`${playerId}_${claim.cardId}_${claim.game||1}_${claim.mode}`,playerId,playerName:p.name||"Jugador",cardId:claim.cardId||"",mode:claim.mode||"",game:Number(claim.game||1),confirmedAt:Date.now()};
+    const stagePattern=(state.binguitos?.patterns||[]).find(x=>x.mode===claim.mode);
+    const winner={claimId:claim.claimId||`${playerId}_${claim.cardId}_${claim.game||1}_${claim.mode}`,playerId,playerName:p.name||"Jugador",cardId:claim.cardId||"",mode:claim.mode||"",prize:stagePattern?.prize||"",game:Number(claim.game||1),confirmedAt:Date.now()};
     await runTransaction(roomRef(currentRoom,"state/winners"),current=>{
       const list=Array.isArray(current)?current:[];
       if(list.some(item=>item&&item.claimId===winner.claimId))return list;
@@ -313,7 +315,7 @@ async function openAdmin(){
   $("auto").onclick=toggleAuto;
   $("voice").onclick=toggleVoice;
   $("celebrate").onclick=triggerCelebration;
-  $("rouletteOpen").onclick=openRoulette;
+  $("rouletteOpen").onclick=()=>{rouletteBinguitoCandidates=null;openRoulette();};
   $("rouletteClose").onclick=closeRoulette;
   $("rouletteAdd").onclick=addRouletteName;
   $("rouletteName").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();addRouletteName();}};
