@@ -558,7 +558,7 @@ async function openAdmin(){
     return;
   }
   try{localStorage.setItem("bingo75_last_admin_room",currentRoom);}catch{}
-  $("adminAccessNotice").classList.add("hidden");$("connection").textContent="Conectado";
+  $("adminAccessNotice").classList.add("hidden");$("connection").textContent=databaseConnected?"Conectado":"Sin conexión · reconectando…";
   const baseUrl=new URL("./",location.href).href;
   const playerUrl=`${baseUrl}?role=player&room=${currentRoom}`;
   const adminUrl=`${baseUrl}admin-movil.html?role=admin&room=${currentRoom}`;
@@ -979,7 +979,7 @@ async function joinAsPlayer(){
       if(entryCard){entryCard.classList.add("hidden");entryCard.style.setProperty("display","none","important");}
       gameView.classList.remove("hidden");gameView.style.removeProperty("display");
       $("playerGameMessage").textContent="";$("playerGameMessage").classList.add("hidden");$("playerGameMessage").classList.remove("ok","warn");
-      $("playerStatus").textContent="Conectado";
+      $("playerStatus").textContent=databaseConnected?"Conectado":"Sin conexión · reconectando…";
       cardsForPlayer=previous.cards||[];playerClaims=previous.claims||[];
       addPlayerNotification("¡Ya estás en la sala!","Te has conectado correctamente. Espera tus cartones y disfruta del Bingo.",{toastMs:30000});
       let playerCelebrationSnapshotReady=false,lastPlayerCelebrationId=null,previousPlayerGame=null;onValue(roomRef(currentRoom,"state"),s=>{state=s.val()||{called:[]};const currentGame=Number(state.game||1);if(previousPlayerGame!==null&&currentGame!==previousPlayerGame){showPlayerNewGameIntro(currentGame);}previousPlayerGame=currentGame;const celebration=state.celebration;if(!playerCelebrationSnapshotReady){lastPlayerCelebrationId=celebration?.id||null;playerCelebrationSnapshotReady=true;}else if(celebration?.id&&celebration.id!==lastPlayerCelebrationId&&celebration.type==="bingo"&&Number(celebration.game||1)===Number(state.game||1)){lastPlayerCelebrationId=celebration.id;addPlayerNotification("¡ATENCIÓN! ¡BINGO!","Se ha anunciado un Bingo. Todos los jugadores deben esperar las instrucciones del administrador para continuar.",{big:true});}renderPlayer();});
