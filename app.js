@@ -517,9 +517,12 @@ function emptyRoomData(){
 }
 async function createRoomWithCode(code){
   if(!auth.currentUser || auth.currentUser.email?.toLowerCase()!==ADMIN_EMAIL){throw new Error("Inicia sesión con la cuenta autorizada de administración.");}
-  const result=await runTransaction(roomRef(code),current=>current===null?emptyRoomData():undefined);
-  if(!result.committed)throw new Error("Ese código ya está ocupado. Elige otro código para la sala.");
+  // La transacción en /rooms/{code} exige permiso de lectura en todo el nodo.
+  // Consultamos el meta como hace la apertura de sala y creamos con set(), igual que el flujo original.
+  const existing=await get(roomRef(code,"meta"));
+  if(existing.exists())throw new Error("Ese código ya está ocupado. Elige otro código para la sala.");
   currentRoom=code;isAdmin=true;
+  await set(roomRef(code),emptyRoomData());
   history.replaceState({}, "", `./${adminPageFile}?role=admin&room=${code}`);
   await openAdmin();
 }
