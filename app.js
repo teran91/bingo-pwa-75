@@ -357,9 +357,9 @@ function renderClaims(){
     const status=String(c.status||"pending").trim().toLowerCase();
     const mode=normalizeClaimMode(c.mode);
     // Una solicitud sin resolver debe seguir visible aunque la partida haya avanzado o el nombre de modalidad tenga una variante.
-    return !["approved","rejected"].includes(status)&&(mode.includes("carton lleno")||mode==="juego libre");
+    return !["approved","rejected"].includes(status)&&(mode.includes("bingo")||mode.includes("carton lleno")||mode==="juego libre");
   });
-  const bingoClaims=resolutionClaims.filter(({c})=>normalizeClaimMode(c.mode).includes("carton lleno"));
+  const bingoClaims=resolutionClaims.filter(({c})=>normalizeClaimMode(c.mode).includes("bingo")||normalizeClaimMode(c.mode).includes("carton lleno"));
   // Pausar el automático ante cualquier solicitud de premio que requiera revisión.
   if(resolutionClaims.length)stopAuto();
   // La pantalla pública muestra la celebración BINGO mientras haya reclamos de Cartón Lleno pendientes.
