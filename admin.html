@@ -41,96 +41,6 @@
 
 .qr-access-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px}.qr-access-controls button{min-height:42px;transition:transform .2s ease,box-shadow .2s ease}.qr-access-controls button:hover{transform:translateY(-2px);box-shadow:0 8px 20px #2563eb66}#qrAccessPanel{transform-origin:top center}#qrAccessPanel.qr-access-show{animation:qrPanelShow .35s ease both}#qrAccessPanel.qr-access-hide{animation:qrPanelHide .25s ease both}@keyframes qrPanelShow{from{opacity:0;transform:translateY(-10px);filter:blur(4px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}@keyframes qrPanelHide{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-8px)}}@media(prefers-reduced-motion:reduce){#qrAccessPanel.qr-access-show,#qrAccessPanel.qr-access-hide{animation:none!important}.qr-access-controls button{transition:none}}
 .binguito-launch-wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}.binguito-launch-wrap button{min-height:42px;transition:transform .22s ease,filter .22s ease,box-shadow .22s ease}.binguito-launch-wrap button:hover{transform:translateY(-2px);filter:brightness(1.15);box-shadow:0 8px 22px #2563eb66}.binguito-admin{transform-origin:top center}.binguito-admin.binguito-enter{animation:binguitoOpen .42s cubic-bezier(.2,.8,.2,1) both}.binguito-admin.binguito-exit{animation:binguitoClose .24s ease both}@keyframes binguitoOpen{from{opacity:0;transform:translateY(-14px) scale(.985);filter:blur(5px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}@keyframes binguitoClose{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(-10px) scale(.985)}}@media(prefers-reduced-motion:reduce){.binguito-admin.binguito-enter,.binguito-admin.binguito-exit{animation:none!important}.binguito-launch-wrap button{transition:none}}
-</style>
-<style id="admin-mobile-layout">
-/* En escritorio los contenedores plegables no alteran la distribución existente. */
-.mobile-fold{display:contents}
-.mobile-fold>summary{display:none}
-.mobile-fold-body{display:contents}
-.mobile-fold:not([open])>.mobile-fold-body{display:contents}
-.mobile-admin-nav{display:none}
-@media(max-width:760px){
- body{padding:0 0 env(safe-area-inset-bottom)}
- .wrap{padding:10px 10px 84px;max-width:100%;overflow-x:hidden}
- #admin>.top{position:relative;z-index:30;margin:0 -10px 10px;padding:10px;background:#071426f2;border-bottom:1px solid #ffffff20;backdrop-filter:blur(12px);align-items:flex-start;gap:8px}
- #admin>.top .brand{font-size:.9rem}
- #admin>.top .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%;margin-top:8px}
- #admin>.top{display:block}
- #admin>.top .actions button{min-height:40px;padding:8px 7px;font-size:.76rem;white-space:normal}
- #admin>.top .actions #adminLogout{grid-column:span 2}
- .admin-live-stats{padding:12px!important;margin-bottom:10px!important}
- .admin-live-stats>.top{align-items:center;margin-bottom:8px}
- .admin-live-stats h2{font-size:1rem;margin:0}
- .admin-live-stats>.top p{display:none}
- .live-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
- .live-stat{padding:9px!important;border-radius:10px}
- .live-stat span{font-size:.7rem!important}
- .live-stat b{font-size:1.35rem!important}
- .mobile-admin-nav{display:flex;position:sticky;top:8px;z-index:25;gap:7px;overflow-x:auto;padding:8px;margin:0 -2px 12px;background:#091a30ed;border:1px solid #ffffff20;border-radius:13px;scrollbar-width:none;backdrop-filter:blur(12px)}
- .mobile-admin-nav::-webkit-scrollbar{display:none}
- .mobile-admin-nav a{flex:1 0 auto;text-align:center;text-decoration:none;color:#eaf2ff;background:#17345b;border:1px solid #4775a8;border-radius:10px;padding:10px 12px;font-size:.78rem;font-weight:850;white-space:nowrap}
- .mobile-admin-nav a:active{transform:scale(.97)}
- #admin .grid.two{grid-template-columns:minmax(0,1fr)!important;gap:10px}
- #mobileDraw{padding:13px;margin:0}
- #mobileDraw .stats{gap:7px}
- #mobileDraw .stat{padding:9px;font-size:.78rem}
- #mobileDraw .last{font-size:2.4rem;margin:10px auto;min-height:72px}
- #mobileDraw .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
- #mobileDraw .actions button{min-height:48px;padding:10px 7px;font-size:.82rem}
- #mobileDraw .actions button:first-child{grid-column:span 2;min-height:58px;font-size:1rem}
- #mobileDraw .keyboard-help{display:none}
- #mobileDraw h3{margin:12px 0 6px}
- #mobileDraw .field{margin-top:10px}
- #mobileDraw #history{gap:6px;overflow-x:auto;flex-wrap:nowrap}
- #mobileDraw #history .chip{flex:0 0 auto}
- .mobile-fold{display:block;margin:10px 0;border:1px solid #315477;border-radius:15px;overflow:hidden;background:linear-gradient(145deg,#102b4a,#09182d);box-shadow:0 8px 20px #0003;scroll-margin-top:100px}
- .mobile-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;padding:15px 14px;color:#f8fafc;font-weight:900;font-size:.93rem;cursor:pointer;min-height:54px;background:linear-gradient(110deg,#15385f,#102440)}
- .mobile-fold>summary::-webkit-details-marker{display:none}
- .mobile-fold>summary small{display:inline-block;margin-left:6px;color:#fde68a;font-size:.68rem;font-weight:800}
- .fold-chevron{font-size:1.3rem;color:#facc15;transition:transform .2s}
- .mobile-fold[open]>summary{border-bottom:1px solid #ffffff20}
- .mobile-fold[open] .fold-chevron{transform:rotate(180deg)}
- .mobile-fold-body{display:block;padding:10px}
- .mobile-fold:not([open])>.mobile-fold-body{display:none}
- .mobile-fold-body>.panel{margin:0!important;padding:12px}
- #mobileQr .grid.two{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
- #mobileQr .qrbox{max-width:100%;padding:7px}
- #mobileQr .qrbox img{max-width:100%;height:auto}
- #mobileQr h3{font-size:.85rem}
- #mobileQr .muted{font-size:.72rem}
- #mobileQr .qr-access-controls{display:grid;justify-items:center;text-align:center}
- #mobileBinguitos .binguito-launch-wrap{display:grid;gap:7px;margin:0 0 10px}
- #mobileBinguitos .binguito-admin{padding:12px!important}
- #mobileBinguitos .binguito-admin .top{align-items:flex-start}
- #mobileBinguitos .binguito-admin .actions{display:grid;grid-template-columns:1fr 1fr}
- #mobileBinguitos .binguito-admin .actions button{font-size:.75rem;padding:9px 6px}
- #mobileBinguitos .binguito-admin .grid.two{grid-template-columns:1fr!important}
- #mobileBoard .board{grid-template-columns:repeat(16,minmax(0,1fr));gap:2px}
- #mobileBoard .board .cell{min-width:0;min-height:0;aspect-ratio:1;font-size:clamp(.48rem,1.8vw,.68rem);padding:0}
- #mobileBoard .board .cell.head{font-size:.72rem}
- #mobilePlayers .item,#mobileClaims .item,#mobileWinners .item,#mobileResults .item{gap:8px;align-items:flex-start}
- #mobilePlayers .item{flex-wrap:wrap}
- #mobilePlayers .item .actions{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto}
- #mobilePlayers .item select{max-width:130px!important}
- #mobilePlayers .item button,#mobileClaims .item button{min-height:42px}
- #mobileClaims .item{flex-wrap:wrap}
- #mobileWinners .top{align-items:center}
- #mobileWinners #exportWinners{font-size:.75rem;padding:9px}
- #mobileMore{scroll-margin-top:100px}
- #cartonNotice{top:8px;left:8px;right:8px;width:auto;max-width:none;z-index:100}
- #cartonNotice>div{align-items:flex-start!important}
- #cartonNotice button{min-height:42px}
- #rouletteModal{padding:8px}
- #rouletteModal .roulette-card{padding:12px;border-radius:16px}
- #rouletteModal .roulette-layout{grid-template-columns:1fr;gap:12px}
- #rouletteWheel{width:min(70vw,270px);height:auto}
-}
-@media(max-width:390px){
- #admin>.top .actions{grid-template-columns:1fr 1fr}
- #mobileQr .grid.two{grid-template-columns:1fr!important}
- #mobileDraw .actions button{font-size:.74rem}
- .mobile-admin-nav a{padding:9px 10px;font-size:.72rem}
-}
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="brand">● BINGO 75</div><span class="tag">PLATAFORMA DIGITAL</span></header>
@@ -144,42 +54,30 @@
 <div id="homeStatus" class="notice hidden" role="status"></div></section>
 <section id="admin" class="hidden">
 <div class="top"><div><div class="brand">PANEL DEL ADMINISTRADOR</div><div class="muted">Sala <b id="adminRoomLabel"></b> · <span id="connection">Conectando…</span></div></div><div class="actions"><button id="copyPlayerLink" class="blue">Copiar enlace jugadores</button><button type="button" id="openScreen" class="primary">📺 Abrir pantalla para TV</button><button id="showWaiting" class="blue">⏳ Pantalla de espera</button><button id="showGame" class="blue">🎱 Mostrar tablero</button><button id="finishBingo" class="danger">🏁 Finalizar bingo</button><button id="adminLogout" class="danger">Cerrar sesión</button></div></div>
-<div class="panel admin-live-stats" style="margin:0 0 16px"><div class="top"><div><h2>📊 Estadísticas en vivo</h2><p class="muted">Resumen actualizado automáticamente de esta sala.</p></div><span class="tag ok">EN TIEMPO REAL</span></div><div class="live-stat-grid"><div class="live-stat"><span>Participantes en sala</span><b id="liveParticipants">0</b></div><div class="live-stat"><span>Conectados ahora</span><b id="liveOnline">0</b></div><div class="live-stat"><span>Cartones entregados</span><b id="liveCards">0</b></div><div class="live-stat"><span>Bolitas sorteadas</span><b id="liveCalled">0 / 75</b></div><div class="live-stat"><span>Bolitas restantes</span><b id="liveRemaining">75</b></div></div></div><nav class="mobile-admin-nav" aria-label="Accesos rápidos del administrador">
-<a href="#mobileDraw">🎱 Sorteo</a><a href="#mobilePlayers">👥 Jugadores</a><a href="#mobileClaims">🏆 Premios</a><a href="#mobileMore">☰ Más</a>
-</nav>
-<details class="mobile-fold" id="mobileBinguitos"><summary><span>🎯 Modalidad de Binguitos <small>Opcional</small></span><span class="fold-chevron">⌄</span></summary><div class="mobile-fold-body"><div class="binguito-launch-wrap"><button type="button" class="blue" id="toggleBinguitoPanel" aria-expanded="false">🎯 Mostrar modalidad de Binguitos</button><span class="muted">Opcional · El Bingo tradicional permanece sin cambios.</span></div>
+<div class="panel admin-live-stats" style="margin:0 0 16px"><div class="top"><div><h2>📊 Estadísticas en vivo</h2><p class="muted">Resumen actualizado automáticamente de esta sala.</p></div><span class="tag ok">EN TIEMPO REAL</span></div><div class="live-stat-grid"><div class="live-stat"><span>Participantes en sala</span><b id="liveParticipants">0</b></div><div class="live-stat"><span>Conectados ahora</span><b id="liveOnline">0</b></div><div class="live-stat"><span>Cartones entregados</span><b id="liveCards">0</b></div><div class="live-stat"><span>Bolitas sorteadas</span><b id="liveCalled">0 / 75</b></div><div class="live-stat"><span>Bolitas restantes</span><b id="liveRemaining">75</b></div></div></div>
+<div class="binguito-launch-wrap"><button type="button" class="blue" id="toggleBinguitoPanel" aria-expanded="false">🎯 Mostrar modalidad de Binguitos</button><span class="muted">Opcional · El Bingo tradicional permanece sin cambios.</span></div>
 <section class="panel binguito-admin" id="binguitoPanel" style="display:none;margin:0 0 16px">
 <div class="top"><div><h2>🎯 Modalidad de Binguitos</h2><p class="muted">Configura premios rápidos. Al finalizar, el juego continúa con los mismos cartones hasta Cartón Completo.</p></div><span class="tag">OPCIONAL</span></div>
 <label class="binguito-toggle"><input type="checkbox" id="binguitoEnabled"> Activar Binguitos para esta partida</label>
 <div class="grid two" style="margin-top:12px"><div class="field"><label for="binguitoPattern">Patrón del Binguito</label><select id="binguitoPattern"><option value="Cuatro Esquinas">Cuatro Esquinas</option><option value="Diagonal">Diagonal</option><option value="Letra X">Letra X</option><option value="Marco / Orilla">Marco / Orilla</option><option value="Línea Horizontal">Línea Horizontal</option><option value="Línea Vertical">Línea Vertical</option></select></div><div class="field"><label for="binguitoPrize">Nombre del premio (opcional)</label><input id="binguitoPrize" maxlength="50" placeholder="Ej. Premio sorpresa"></div></div>
 <div class="actions"><button type="button" class="blue" id="addBinguito">＋ Agregar Binguito</button><button type="button" class="primary" id="startBinguitos">▶ Iniciar Binguitos</button><button type="button" class="gold" id="resolveBinguito">🎡 Resolver ganadores / desempate</button><button type="button" class="blue" id="nextBinguito">Siguiente Binguito / Cartón completo</button></div><p class="muted">Los cartones detectan automáticamente los patrones. Cuando haya reclamos, pulsa «Resolver»: si hay varios, se abrirá la ruleta; si hay uno, se confirmará directamente. Después podrás avanzar al siguiente Binguito.</p>
-<div id="binguitoStatus" class="notice" role="status">Los Binguitos están desactivados. El Bingo tradicional sigue funcionando normalmente.</div><div id="binguitoList" class="list"><p class="muted">Todavía no hay Binguitos configurados.</p></div></section></div></details>
+<div id="binguitoStatus" class="notice" role="status">Los Binguitos están desactivados. El Bingo tradicional sigue funcionando normalmente.</div><div id="binguitoList" class="list"><p class="muted">Todavía no hay Binguitos configurados.</p></div></section>
 <div class="grid two">
-<div class="panel" id="mobileDraw"><div class="stats"><div class="stat">Bolitas <b id="count">0 / 75</b></div><div class="stat">Jugadores <b id="playerCount">0</b></div></div><div class="last" id="lastBall">--</div><div class="actions"><button class="primary" id="draw" title="Espacio">● Sacar bolita <small>Espacio</small></button><button id="auto" title="A">▶ Automático <small>A</small></button><button id="voice" title="M">🔊 Voz activada <small>M</small></button><button class="gold" id="celebrate" title="B">🎉 ¡BINGO! <small>B</small></button><button class="purple" id="rouletteOpen" title="R">🎡 Ruleta <small>R</small></button><button class="danger" id="reset" title="N">Nuevo juego <small>N</small></button></div><p class="muted keyboard-help">Atajos: Espacio = balota · A = automático · M = voz · B = celebrar · R = ruleta · N = nuevo juego</p><div class="field"><label for="mode">Modalidad</label><select id="mode"><option>Cartón Lleno (Bingo)</option><option>Línea Horizontal</option><option>Doble Línea Horizontal</option><option>Línea Vertical</option><option>Diagonal</option><option>Cuatro Esquinas</option><option>Letra X</option><option>Marco / Orilla</option></select></div><h3>Últimas bolitas</h3><div id="history" class="history"></div></div>
-<details class="mobile-fold" id="mobileQr"><summary><span>🔗 Accesos QR</span><span class="fold-chevron">⌄</span></summary><div class="mobile-fold-body"><div class="panel" id="qrAccessPanel"><h2>Accesos QR</h2><div id="qrAccessContent"><div class="grid two"><div><h3>Jugadores</h3><div class="qrbox"><img id="playerQR" alt="QR jugadores"></div><p class="muted">Escanear para recibir cartones.</p></div><div><h3>Administrador</h3><div class="qrbox"><img id="adminQR" alt="QR administrador"></div><p class="muted">Ingresa con la cuenta administradora para controlar esta sala desde cualquier dispositivo.</p></div></div><div id="adminAccessNotice" class="notice warn hidden"></div><div id="adminRequests" class="list"></div></div><div class="qr-access-controls" style="justify-content:center;margin:18px 0 2px;padding-top:16px;border-top:1px solid #ffffff1c"><button type="button" class="blue" id="toggleQrAccess" aria-expanded="true">🙈 Ocultar accesos QR</button><span class="muted">Los códigos se ocultarán automáticamente después de 45 segundos.</span></div></div></div></details>
+<div class="panel"><div class="stats"><div class="stat">Bolitas <b id="count">0 / 75</b></div><div class="stat">Jugadores <b id="playerCount">0</b></div></div><div class="last" id="lastBall">--</div><div class="actions"><button class="primary" id="draw" title="Espacio">● Sacar bolita <small>Espacio</small></button><button id="auto" title="A">▶ Automático <small>A</small></button><button id="voice" title="M">🔊 Voz activada <small>M</small></button><button class="gold" id="celebrate" title="B">🎉 ¡BINGO! <small>B</small></button><button class="purple" id="rouletteOpen" title="R">🎡 Ruleta <small>R</small></button><button class="danger" id="reset" title="N">Nuevo juego <small>N</small></button></div><p class="muted keyboard-help">Atajos: Espacio = balota · A = automático · M = voz · B = celebrar · R = ruleta · N = nuevo juego</p><div class="field"><label for="mode">Modalidad</label><select id="mode"><option>Cartón Lleno (Bingo)</option><option>Línea Horizontal</option><option>Doble Línea Horizontal</option><option>Línea Vertical</option><option>Diagonal</option><option>Cuatro Esquinas</option><option>Letra X</option><option>Marco / Orilla</option></select></div><h3>Últimas bolitas</h3><div id="history" class="history"></div></div>
+<div class="panel" id="qrAccessPanel"><h2>Accesos QR</h2><div id="qrAccessContent"><div class="grid two"><div><h3>Jugadores</h3><div class="qrbox"><img id="playerQR" alt="QR jugadores"></div><p class="muted">Escanear para recibir cartones.</p></div><div><h3>Administrador</h3><div class="qrbox"><img id="adminQR" alt="QR administrador"></div><p class="muted">Ingresa con la cuenta administradora para controlar esta sala desde cualquier dispositivo.</p></div></div><div id="adminAccessNotice" class="notice warn hidden"></div><div id="adminRequests" class="list"></div></div><div class="qr-access-controls" style="justify-content:center;margin:18px 0 2px;padding-top:16px;border-top:1px solid #ffffff1c"><button type="button" class="blue" id="toggleQrAccess" aria-expanded="true">🙈 Ocultar accesos QR</button><span class="muted">Los códigos se ocultarán automáticamente después de 45 segundos.</span></div></div>
 </div>
-<div id="mobileMore"><details class="mobile-fold" id="mobileBoard"><summary><span>🎱 Tablero de 75 bolitas</span><span class="fold-chevron">⌄</span></summary><div class="mobile-fold-body"><div class="panel" style="margin-top:16px"><h2>Tablero de 75 bolitas</h2><div class="board" id="board"></div></div></div></details>
+<div class="panel" style="margin-top:16px"><h2>Tablero de 75 bolitas</h2><div class="board" id="board"></div></div>
 <div id="cartonNotice" class="notice warn hidden" role="status" style="margin-top:16px;border:1px solid #facc15;background:linear-gradient(110deg,#713f12,#422006);color:#fff7cc;padding:16px;border-radius:14px">
 <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><b>🔔 Asignación de cartones pendiente</b><div id="cartonNoticeText" style="margin-top:5px">Hay participantes esperando sus cartones.</div></div><button type="button" class="gold" id="goAssignCards">Asignar ahora</button></div>
 </div>
-<style>#cartonNotice{position:fixed;z-index:9999;top:16px;right:16px;width:min(520px,calc(100vw - 32px));margin:0;box-shadow:0 16px 44px #000b}#cartonNotice button{white-space:nowrap}.carton-notice-new{animation:cartonNoticePulse .55s ease-in-out 3}@keyframes cartonNoticePulse{50%{transform:scale(1.025);box-shadow:0 0 30px #facc15}}@media(max-width:600px){#cartonNotice{top:8px;right:8px;width:calc(100vw - 16px)}}@media(prefers-reduced-motion:reduce){.carton-notice-new{animation:none}}</style><details class="mobile-fold" id="mobilePlayers"><summary><span>👥 Participantes y asignación de cartones</span><span class="fold-chevron">⌄</span></summary><div class="mobile-fold-body"><div class="panel" style="margin-top:16px"><h2>Participantes y cartones</h2><p class="muted">Selecciona cuántos cartones recibirá cada participante. Los cartones aparecerán automáticamente en su teléfono.</p><div id="participantAssignments" class="list"><p class="muted">Esperando participantes…</p></div></div></div></details>
-<details class="mobile-fold" id="mobileClaims"><summary><span>🏆 Solicitudes de premios</span><span class="fold-chevron">⌄</span></summary><div class="mobile-fold-body"><div class="panel" style="margin-top:16px"><h2>Solicitudes de premios</h2><p class="muted">Los premios se detectan automáticamente cuando un cartón cumple la modalidad. Confirma aquí al ganador.</p><div id="claims" class="list"><p class="muted">Aún no hay solicitudes.</p></div></div></div></details>
-<details class="mobile-fold" id="mobileWinners"><summary><span>🥇 Historial de ganadores</span><span class="fold-chevron">⌄</span></summary><div class="mobile-fold-body"><div class="panel" style="margin-top:16px"><div class="top"><h2>Historial de ganadores</h2><button class="blue" id="exportWinners">⬇ Exportar a Excel</button></div><p class="muted">Descarga el historial completo en un archivo compatible con Excel.</p><div id="winners" class="list"><p class="muted">Todavía no hay ganadores confirmados.</p></div></div></div></details>
-<details class="mobile-fold" id="mobileResults"><summary><span>📚 Partidas anteriores</span><span class="fold-chevron">⌄</span></summary><div class="mobile-fold-body"><div class="panel" style="margin-top:16px"><h2>Partidas anteriores</h2><p class="muted">Consulta el historial de partidas finalizadas y pulsa «Ver detalle» para revisar sus ganadores y cartones.</p><div id="gameResults" class="list"><p class="muted">Todavía no hay partidas finalizadas.</p></div></div></div></details></div>
+<style>#cartonNotice{position:fixed;z-index:9999;top:16px;right:16px;width:min(520px,calc(100vw - 32px));margin:0;box-shadow:0 16px 44px #000b}#cartonNotice button{white-space:nowrap}.carton-notice-new{animation:cartonNoticePulse .55s ease-in-out 3}@keyframes cartonNoticePulse{50%{transform:scale(1.025);box-shadow:0 0 30px #facc15}}@media(max-width:600px){#cartonNotice{top:8px;right:8px;width:calc(100vw - 16px)}}@media(prefers-reduced-motion:reduce){.carton-notice-new{animation:none}}</style><div class="panel" style="margin-top:16px"><h2>Participantes y cartones</h2><p class="muted">Selecciona cuántos cartones recibirá cada participante. Los cartones aparecerán automáticamente en su teléfono.</p><div id="participantAssignments" class="list"><p class="muted">Esperando participantes…</p></div></div>
+<div class="panel" style="margin-top:16px"><h2>Solicitudes de premios</h2><p class="muted">Los premios se detectan automáticamente cuando un cartón cumple la modalidad. Confirma aquí al ganador.</p><div id="claims" class="list"><p class="muted">Aún no hay solicitudes.</p></div></div>
+<div class="panel" style="margin-top:16px"><div class="top"><h2>Historial de ganadores</h2><button class="blue" id="exportWinners">⬇ Exportar a Excel</button></div><p class="muted">Descarga el historial completo en un archivo compatible con Excel.</p><div id="winners" class="list"><p class="muted">Todavía no hay ganadores confirmados.</p></div></div>
+<div class="panel" style="margin-top:16px"><h2>Partidas anteriores</h2><p class="muted">Consulta el historial de partidas finalizadas y pulsa «Ver detalle» para revisar sus ganadores y cartones.</p><div id="gameResults" class="list"><p class="muted">Todavía no hay partidas finalizadas.</p></div></div>
 </section>
 <div id="rouletteModal" class="roulette-modal" role="dialog" aria-modal="true" aria-labelledby="rouletteTitle"><div class="roulette-card"><div class="top"><h2 id="rouletteTitle">🎡 Ruleta de desempate</h2><button id="rouletteClose" class="danger">Cerrar</button></div><p class="muted">Agrega los nombres o números de cartón empatados. El resultado se mostrará también en la pantalla del televisor.</p><div class="roulette-layout"><div class="wheel-wrap"><div class="wheel-pointer"></div><canvas id="rouletteWheel" width="360" height="360"></canvas></div><div><div class="field"><label for="rouletteName">Participante</label><input id="rouletteName" maxlength="45" placeholder="Nombre o número de cartón"></div><button id="rouletteAdd" class="blue">Agregar participante</button><div id="rouletteParticipants" class="list" style="margin-top:12px;max-height:230px;overflow:auto"></div><div id="rouletteResult" class="notice ok hidden" style="font-weight:900;margin-top:12px"></div><div class="actions" style="margin-top:12px"><button id="rouletteSpin" class="gold">🎯 Girar ruleta</button><button id="rouletteClear" class="danger">Limpiar</button></div></div></div></div></div><section id="player" class="hidden">
 <header class="top"><div><div class="brand">BINGO 75 · JUGADOR</div><div class="muted">Sala <b id="playerRoomLabel"></b></div></div><span class="tag" id="playerStatus">Conectando…</span></header>
 <div class="panel"><div class="field"><label for="playerName">Tu nombre</label><input id="playerName" maxlength="35" placeholder="Nombre del participante"></div><p class="muted">La organización asignará la cantidad de cartones después de tu ingreso.</p><button class="primary" id="getCards">Ingresar a la sala</button><div id="playerMessage" class="notice hidden"></div></div>
 <div id="playerGame" class="hidden"><div id="assignmentStatus" class="notice warn">Estás en la sala. Espera que el administrador te asigne tus cartones.</div><div class="panel" style="margin-top:12px"><div class="muted">ÚLTIMA BOLITA</div><div class="last" id="playerLast">--</div><div class="stats"><div class="stat">Sorteadas <b id="playerCountCalled">0 / 75</b></div><div class="stat">Modalidad <b id="playerMode">Bingo</b></div></div><div id="playerHistory" class="history" style="margin-top:10px"></div></div><div class="top" style="margin-top:16px"><h2>Mis cartones</h2><span class="muted">Los números sorteados se resaltan automáticamente.</span></div><div id="myCards" class="card-grid"></div></div>
 </section>
-</main><script>const loginButton=document.getElementById("adminLogin");const loginStatus=document.getElementById("loginStatus");loginButton.addEventListener("click",()=>{loginStatus.classList.remove("hidden","ok","warn");loginStatus.textContent="Conectando con el sistema de administración…";});window.addEventListener("error",e=>{loginStatus.classList.remove("hidden","ok");loginStatus.classList.add("warn");loginStatus.textContent="No se pudo cargar el sistema: "+(e.message||"error de JavaScript");});window.addEventListener("unhandledrejection",e=>{loginStatus.classList.remove("hidden","ok");loginStatus.classList.add("warn");loginStatus.textContent="Error de conexión: "+(e.reason?.message||e.reason||"intenta nuevamente");});</script><script type="module" src="./app.js"></script><script>if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));</script><script>
-document.addEventListener("DOMContentLoaded",()=>{
- document.querySelectorAll(".mobile-admin-nav a").forEach(link=>{
-  link.addEventListener("click",()=>{
-   const target=document.querySelector(link.getAttribute("href"));
-   if(target?.tagName==="DETAILS")target.open=true;
-   if(target?.closest("details"))target.closest("details").open=true;
-  });
- });
-});
-</script></body></html>
+</main><script>const loginButton=document.getElementById("adminLogin");const loginStatus=document.getElementById("loginStatus");loginButton.addEventListener("click",()=>{loginStatus.classList.remove("hidden","ok","warn");loginStatus.textContent="Conectando con el sistema de administración…";});window.addEventListener("error",e=>{loginStatus.classList.remove("hidden","ok");loginStatus.classList.add("warn");loginStatus.textContent="No se pudo cargar el sistema: "+(e.message||"error de JavaScript");});window.addEventListener("unhandledrejection",e=>{loginStatus.classList.remove("hidden","ok");loginStatus.classList.add("warn");loginStatus.textContent="Error de conexión: "+(e.reason?.message||e.reason||"intenta nuevamente");});</script><script type="module" src="./app.js"></script><script>if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));</script></body></html>
