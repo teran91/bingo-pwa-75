@@ -315,21 +315,21 @@ async function openAdmin(){
     await update(roomRef(currentRoom,"state"),{results:savedResults,displayMode:"finished",updatedAt:Date.now()});
   };
   qr($("playerQR"),playerUrl);qr($("adminQR"),adminUrl);
-  const qrPanel=$("qrAccessPanel"),qrToggle=$("toggleQrAccess");
+  const qrContent=$("qrAccessContent"),qrToggle=$("toggleQrAccess");
   let qrHideTimer=null;
   const hideQrPanel=()=>{
-    if(!qrPanel||!qrToggle||qrPanel.style.display==="none")return;
-    qrPanel.classList.remove("qr-access-show");qrPanel.classList.add("qr-access-hide");
-    setTimeout(()=>{qrPanel.style.display="none";qrPanel.classList.remove("qr-access-hide");},260);
+    if(!qrContent||!qrToggle||qrContent.style.display==="none")return;
+    qrContent.classList.remove("qr-access-show");qrContent.classList.add("qr-access-hide");
+    setTimeout(()=>{qrContent.style.display="none";qrContent.classList.remove("qr-access-hide");},260);
     qrToggle.textContent="👁️ Mostrar accesos QR";qrToggle.setAttribute("aria-expanded","false");
   };
   const showQrPanel=()=>{
-    if(!qrPanel||!qrToggle)return;
-    clearTimeout(qrHideTimer);qrPanel.style.display="block";qrPanel.classList.remove("qr-access-hide");void qrPanel.offsetWidth;qrPanel.classList.add("qr-access-show");
+    if(!qrContent||!qrToggle)return;
+    clearTimeout(qrHideTimer);qrContent.style.display="block";qrContent.classList.remove("qr-access-hide");void qrContent.offsetWidth;qrContent.classList.add("qr-access-show");
     qrToggle.textContent="🙈 Ocultar accesos QR";qrToggle.setAttribute("aria-expanded","true");
     qrHideTimer=setTimeout(hideQrPanel,45000);
   };
-  qrToggle.onclick=()=>{if(qrPanel.style.display==="none")showQrPanel();else{clearTimeout(qrHideTimer);hideQrPanel();}};
+  qrToggle.onclick=()=>{if(qrContent.style.display==="none")showQrPanel();else{clearTimeout(qrHideTimer);hideQrPanel();}};
   showQrPanel();
   $("goAssignCards").onclick=()=>{$("participantAssignments").scrollIntoView({behavior:"smooth",block:"center"});};
   onValue(roomRef(currentRoom,"state"),snap=>{state=snap.val()||{called:[]};renderAdmin();});
