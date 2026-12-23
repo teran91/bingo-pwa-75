@@ -46,9 +46,8 @@
 <div class="field"><label for="adminPassword">Contraseña</label><input id="adminPassword" type="password" autocomplete="current-password" placeholder="Tu contraseña"></div>
 <button class="primary" id="adminLogin">Ingresar como administrador</button><div id="loginStatus" class="notice hidden" role="status"></div>
 </div>
-<div class="grid two" style="max-width:700px;margin:auto;text-align:left">
-<div class="panel"><h2>Crear una sala</h2><p class="muted">Para quien estará a cargo del bingo.</p><button class="primary" id="createRoom">Crear sala y abrir administrador</button></div>
-<div class="panel"><h2>Entrar a jugar</h2><p class="muted">Ingresa el código de sala entregado por la organización.</p><div class="field"><label for="roomCode">Código de sala</label><input id="roomCode" maxlength="8" placeholder="Ej. LEBU75"></div><button class="blue" id="joinRoom">Continuar como jugador</button></div></div>
+<div class="grid" style="max-width:700px;margin:auto;text-align:left;grid-template-columns:1fr">
+<div class="panel"><h2>Crear una sala</h2><p class="muted">Para quien estará a cargo del bingo.</p><button class="primary" id="createRoom">Crear sala y abrir administrador</button></div></div>
 <div id="homeStatus" class="notice hidden" role="status"></div></section>
 <section id="admin" class="hidden">
 <div class="top"><div><div class="brand">PANEL DEL ADMINISTRADOR</div><div class="muted">Sala <b id="adminRoomLabel"></b> · <span id="connection">Conectando…</span></div></div><div class="actions"><button id="copyPlayerLink" class="blue">Copiar enlace jugadores</button><button type="button" id="openScreen" class="primary">📺 Abrir pantalla para TV</button><button id="showWaiting" class="blue">⏳ Pantalla de espera</button><button id="showGame" class="blue">🎱 Mostrar tablero</button><button id="finishBingo" class="danger">🏁 Finalizar bingo</button><button id="adminLogout" class="danger">Cerrar sesión</button></div></div>
