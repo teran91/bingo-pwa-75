@@ -301,9 +301,10 @@ function renderClaims(){
 
   const resolutionClaims=entries.filter(({c})=>c.status==="pending"&&["Cartón Lleno (Bingo)","Juego Libre"].includes(c.mode)&&Number(c.game||1)===Number(state.game||1));
   const bingoClaims=resolutionClaims.filter(({c})=>c.mode==="Cartón Lleno (Bingo)");
+  // Pausar el automático ante cualquier solicitud de premio que requiera revisión.
+  if(resolutionClaims.length)stopAuto();
   // La pantalla pública muestra la celebración BINGO mientras haya reclamos de Cartón Lleno pendientes.
   if(bingoClaims.length){
-    stopAuto();
     if(state.displayMode!=="bingo-pending"){
       state.displayMode="bingo-pending";
       set(roomRef(currentRoom,"state/displayMode"),"bingo-pending").catch(error=>console.warn("No se pudo activar la pantalla de resolución de Bingo:",error));
@@ -329,7 +330,7 @@ function renderClaims(){
     if(continueBtn)continueBtn.onclick=async e=>{e.currentTarget.disabled=true;try{await continueBingoClaim(first.id,first.i);}catch(error){alert("No se pudo continuar el sorteo: "+error.message);e.currentTarget.disabled=false;}};
     bingoNotice.querySelector("#confirmBingoWinner").onclick=async e=>{e.currentTarget.disabled=true;try{await reviewClaim(first.id,first.i,"approved");}catch(error){alert("No se pudo confirmar al ganador: "+error.message);e.currentTarget.disabled=false;}};
     const rouletteButton=bingoNotice.querySelector("#rouletteBingoClaims");
-    if(rouletteButton)rouletteButton.onclick=()=>resolveBingoClaimsWithRoulette(bingoClaims);
+    if(rouletteButton)rouletteButton.onclick=()=>resolveBingoClaimsWithRoulette(resolutionClaims);
   }else if(bingoNotice){bingoNotice.remove();}
 
   if(!entries.length){list.innerHTML='<p class="muted">Aún no hay solicitudes.</p>';return;}
