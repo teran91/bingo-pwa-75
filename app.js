@@ -823,10 +823,11 @@ function renderPlayer(){
   const area=$("myCards");area.innerHTML="";
   const currentGame=Number(state.game||1),confirmedWinners=(Array.isArray(state.winners)?state.winners:[]).filter(w=>String(w.playerId||"")===String(uid)&&Number(w.game||1)===currentGame);
   cardsForPlayer.forEach((card,index)=>{
-    const winner=confirmedWinners.find(w=>String(w.cardId)===String(card.id));
-    const winningCells=winner?new Set(winningPatternIndices(card,winner.mode)):new Set();
-    if(winner)ensurePlayerWinnerStyles();
-    const wrap=document.createElement("article");wrap.className="bcard"+(winner?" player-winner-card":"");
+    const cardWinners=confirmedWinners.filter(w=>String(w.cardId)===String(card.id));
+    const winner=cardWinners[0]||null;
+    const winningCells=new Set(cardWinners.flatMap(w=>winningPatternIndices(card,w.mode)));
+    if(cardWinners.length)ensurePlayerWinnerStyles();
+    const wrap=document.createElement("article");wrap.className="bcard"+(cardWinners.length?" player-winner-card":"");
     const title=document.createElement("div");title.innerHTML=`<b>Cartón ${index+1}</b> <span style="float:right;color:#64748b">N.º ${card.id}</span>`;
     const lettersEl=document.createElement("div");lettersEl.className="btitle";lettersEl.innerHTML=letters.map(x=>`<span>${x}</span>`).join("");
     const grid=document.createElement("div");grid.className="numbers";
@@ -840,14 +841,14 @@ function renderPlayer(){
     const binguitoClosed=state.binguitos?.enabled&&state.binguitos?.status==="between"&&mode!=="Cartón Lleno (Bingo)";
     const alreadyClaimed=!!claimRecord;
     const claim=document.createElement("button");claim.className="gold claim";
-    claim.textContent=winner?"🏆 GANADOR CONFIRMADO":!claimRecord?"Reclamar premio":claimRecord.status==="approved"?"🏆 GANADOR CONFIRMADO":claimRecord.status==="rejected"?"Solicitud rechazada":"Solicitud enviada";
-    claim.disabled=alreadyClaimed||!!winner||binguitoClosed;
+    claim.textContent=cardWinners.length?"🏆 GANADOR CONFIRMADO":!claimRecord?"Reclamar premio":claimRecord.status==="approved"?"🏆 GANADOR CONFIRMADO":claimRecord.status==="rejected"?"Solicitud rechazada":"Solicitud enviada";
+    claim.disabled=alreadyClaimed||cardWinners.length>0||binguitoClosed;
     if(binguitoClosed)claim.textContent="Binguito finalizado";
     claim.onclick=()=>sendClaim(card,false);
     wrap.append(title,lettersEl,grid);
-    if(winner){const ribbon=document.createElement("div");ribbon.className="player-winner-ribbon";ribbon.textContent="🏆 CARTÓN GANADOR · "+(winner.mode||"Premio");wrap.append(ribbon);}
+    if(cardWinners.length){const ribbon=document.createElement("div");ribbon.className="player-winner-ribbon";ribbon.textContent="🏆 CARTÓN GANADOR · "+[...new Set(cardWinners.map(w=>w.mode||"Premio"))].join(" · ");wrap.append(ribbon);}
     wrap.append(claim);area.append(wrap);
-    if(!alreadyClaimed&&!winner&&patternWon(card,called,mode))sendClaim(card,true).catch(e=>console.error("No se pudo enviar el reclamo automático:",e));
+    if(!alreadyClaimed&&!cardWinners.length&&patternWon(card,called,mode))sendClaim(card,true).catch(e=>console.error("No se pudo enviar el reclamo automático:",e));
   });
 }
 async function sendClaim(card,automatic=false){
