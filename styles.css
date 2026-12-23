@@ -530,3 +530,5 @@ body:has(#home) .wrap>header.top .tag{
 #playerGame .player-last-panel .stats{margin-top:4px}
 #playerGame .player-last-panel #playerHistory{margin-top:6px!important}
 @media(max-width:600px){#playerGame .player-last-panel{top:0;padding:8px 10px;border-radius:0 0 14px 14px}#playerGame .player-last-panel #playerLast{font-size:clamp(2.5rem,12vw,4rem);line-height:1.05}}
+/* Ocultamiento exclusivo de filas en listas largas del administrador */
+.admin-list-limit-hidden{display:none!important}
