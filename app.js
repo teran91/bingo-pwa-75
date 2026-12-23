@@ -521,7 +521,7 @@ async function openAdmin(){
   $("adminAccessNotice").classList.add("hidden");$("connection").textContent="Conectado";
   const baseUrl=new URL("./",location.href).href;
   const playerUrl=`${baseUrl}?role=player&room=${currentRoom}`;
-  const adminUrl=`${baseUrl}${adminPageFile}?role=admin&room=${currentRoom}`;
+  const adminUrl=`${baseUrl}admin-movil.html?role=admin&room=${currentRoom}`;
   $("copyPlayerLink").onclick=()=>navigator.clipboard.writeText(playerUrl);
   $("openScreen").onclick=()=>{const screenUrl=new URL("./pantalla.html",location.href);screenUrl.searchParams.set("room",currentRoom);const screenWindow=window.open(screenUrl.href,"_blank","noopener,noreferrer");if(!screenWindow){$("connection").textContent="El navegador bloqueó la nueva pestaña. Permite ventanas emergentes para este sitio."; }};
   const changeScreenMode=async(mode,label)=>{
