@@ -579,8 +579,8 @@ async function joinAsPlayer(){
   const existing=await get(roomRef(currentRoom,`players/${uid}`));
   if(existing.exists())$("playerName").value=existing.val().name||"";
   $("getCards").onclick=async()=>{
-    const name=$("playerName").value.trim();
-    if(!name){$("playerMessage").textContent="Escribe tu nombre para continuar.";$("playerMessage").classList.remove("hidden");return;}
+    const name=$("playerName").value.trim().replace(/\s+/g," ");
+    if(name.split(" ").filter(Boolean).length<2){$("playerMessage").textContent="Escribe tu nombre y apellido para continuar.";$("playerMessage").classList.remove("hidden");$("playerMessage").classList.add("warn");$("playerName").focus();return;}
     const button=$("getCards"),message=$("playerMessage");
     button.disabled=true;button.textContent="Ingresando…";
     try{
