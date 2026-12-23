@@ -129,6 +129,13 @@ function renderClaims(){
   });
 }
 function renderBinguitoPanel(){
+ const panel=$("binguitoPanel"),toggle=$("toggleBinguitoPanel"),cfgNow=state.binguitos||{};
+ if(panel&&toggle){
+   const inUse=cfgNow.status==="active"||cfgNow.status==="between"||cfgNow.status==="fullcard";
+   if(inUse){panel.style.display="block";toggle.style.display="none";}
+   else if(toggle.style.display==="none"){toggle.style.display="";}
+ }
+
  const cfg=state.binguitos||{enabled:false,patterns:[],currentIndex:0,status:"inactive"},patterns=Array.isArray((state.binguitos||{}).patterns)?state.binguitos.patterns:[],active=cfg.status==="active"||cfg.status==="between";
  const enabled=$("binguitoEnabled"),list=$("binguitoList"),status=$("binguitoStatus");if(!enabled||!list||!status)return;enabled.checked=!!cfg.enabled;
  const current=patterns[Number(cfg.currentIndex)||0];const modeSelect=$("mode");if(modeSelect){modeSelect.value=state.mode||"Cartón Lleno (Bingo)";modeSelect.disabled=active||cfg.status==="fullcard";}
@@ -332,6 +339,12 @@ async function openAdmin(){
   $("rouletteClear").onclick=()=>{if(rouletteBusy)return;rouletteNames=[];renderRoulette();};
   $("mode").value=state.mode||"Cartón Lleno (Bingo)";
   $("mode").onchange=()=>update(roomRef(currentRoom,"state"),{mode:$("mode").value,updatedAt:Date.now()});
+  $("toggleBinguitoPanel").onclick=()=>{
+    const panel=$("binguitoPanel"),button=$("toggleBinguitoPanel"),opening=panel.style.display==="none";
+    panel.style.display=opening?"block":"none";
+    button.setAttribute("aria-expanded",String(opening));
+    button.textContent=opening?"✕ Ocultar modalidad de Binguitos":"🎯 Mostrar modalidad de Binguitos";
+  };
   $("binguitoEnabled").onchange=()=>{const cfg=state.binguitos||{patterns:[],currentIndex:0,status:"inactive"};if(cfg.status==="active"||cfg.status==="between"){alert("Termina la secuencia antes de desactivar.");$("binguitoEnabled").checked=true;return;}update(roomRef(currentRoom,"state"),{binguitos:{...cfg,enabled:$("binguitoEnabled").checked}});};
   $("addBinguito").onclick=()=>addBinguitoPattern().catch(e=>alert(e.message));$("startBinguitos").onclick=()=>startBinguitoSequence().catch(e=>alert(e.message));$("resolveBinguito").onclick=()=>resolveBinguitoClaims().catch(e=>alert(e.message));$("nextBinguito").onclick=()=>advanceBinguito().catch(e=>alert(e.message));
   $("exportWinners").onclick=exportWinners;
