@@ -253,7 +253,7 @@ html,body{
 <main class="board" id="board" aria-label="Tablero de 75 bolitas"></main>
 <footer class="bottom">
 <section class="panel"><div class="label">Historial reciente</div><div class="history" id="history"><span class="chip">Esperando sorteo…</span></div></section>
-<section class="panel"><div class="label">Ganadores confirmados</div><div class="winners" id="winners"><span class="winner">Aún no hay ganadores</span></div></section>
+<section class="panel"><div class="label">Ganadores de la sala</div><div class="winners" id="winners"><span class="winner">Aún no hay ganadores</span></div></section>
 </footer>
 </div>
 <div class="winner-overlay" id="winnerOverlay" role="alert" aria-live="assertive"><div class="winner-content"><div class="winner-bingo" aria-label="BINGO"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div><div class="trophy">🏆</div><div class="winner-kicker">¡TENEMOS GANADOR!</div><div class="winner-name" id="winnerName">GANADOR</div><div class="winner-mode" id="winnerMode"></div><div class="winner-game" id="winnerGame"></div></div></div>
@@ -369,7 +369,7 @@ function showState(s){
    const stats=s.roomStats||{
      gameCount:uniqueResults.length||game,
      participantCount:uniqueResults.reduce((max,item)=>Math.max(max,Number(item.playerCount||0)),0),
-     calledCount:uniqueResults.reduce((sum,item)=>sum+Number(item.calledCount||0),called.length)
+     calledCount:uniqueResults.reduce((sum,item)=>sum+Number(item.calledCount||0),0)+(uniqueResults.some(item=>Number(item.game)===game)?0:called.length)
    };
    document.getElementById("finishGame").textContent=Number(stats.gameCount||game);
    document.getElementById("finishPlayers").textContent=Number(stats.participantCount||0);
