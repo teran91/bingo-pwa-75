@@ -870,7 +870,11 @@ async function openAdmin(){
 function stopAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null;}const btn=$("auto");if(btn)btn.textContent="▶ Automático";}
 function hasPendingBingoClaims(){
   const game=Number(state.game||1);
-  return Object.values(players||{}).some(player=>(player.claims||[]).some(claim=>claim.status==="pending"&&["Cartón Lleno (Bingo)","Juego Libre"].includes(claim.mode)&&Number(claim.game||1)===game));
+  // Pausar el sorteo automático ante cualquier solicitud de premio pendiente,
+  // sin importar la modalidad (Bingo, Binguito, Juego Libre u otra).
+  return Object.values(players||{}).some(player=>(player.claims||[]).some(claim=>
+    String(claim.status||"pending").trim().toLowerCase()==="pending"&&Number(claim.game||1)===game
+  ));
 }
 function toggleAuto(){
   if(!isAdmin||!currentRoom)return;
