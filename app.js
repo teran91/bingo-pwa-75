@@ -205,8 +205,26 @@ function renderAdminRequests(){
 function ensureBingoNoticeStyles(){
   if(document.getElementById("bingoWinNoticeStyles"))return;
   const style=document.createElement("style");style.id="bingoWinNoticeStyles";
-  style.textContent=`.bingo-win-notice{position:fixed;z-index:2147483000;top:24px;right:16px;width:min(540px,calc(100vw - 32px));padding:16px;border:2px solid #facc15;border-radius:16px;background:linear-gradient(135deg,#102b4a,#071426 68%,#422006);color:#fff7cc;box-shadow:0 16px 44px #000b;animation:bingoWinPop .35s ease both}.bingo-win-heading{font-weight:1000;font-size:1.05rem;color:#fde68a;letter-spacing:.02em}.bingo-win-detail{margin:7px 0 12px;line-height:1.45}.bingo-win-actions{display:flex;gap:8px;flex-wrap:wrap}.bingo-win-actions button{flex:1 1 auto;min-height:42px}.claim-highlight{outline:3px solid #facc15!important;box-shadow:0 0 0 5px #facc1544,0 12px 28px #0008!important;animation:claimHighlight .65s ease-in-out 3}@keyframes bingoWinPop{from{opacity:0;transform:translateY(-12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}@keyframes claimHighlight{50%{background:#59430d}}@media(max-width:760px){.bingo-win-notice{top:92px;left:8px;right:8px;width:auto;padding:13px}.bingo-win-heading{font-size:.94rem}.bingo-win-actions{display:grid;grid-template-columns:1fr 1fr}.bingo-win-actions button:last-child{grid-column:1/-1}}@media(prefers-reduced-motion:reduce){.bingo-win-notice,.claim-highlight{animation:none!important}}`;
+  style.textContent=`.bingo-win-notice{position:fixed;z-index:2147483000;top:24px;right:16px;width:min(540px,calc(100vw - 32px));padding:16px;border:2px solid #facc15;border-radius:16px;background:linear-gradient(135deg,#102b4a,#071426 68%,#422006);color:#fff7cc;box-shadow:0 16px 44px #000b;animation:bingoWinPop .35s ease both}.bingo-win-heading{font-weight:1000;font-size:1.05rem;color:#fde68a;letter-spacing:.02em}.bingo-win-detail{margin:7px 0 12px;line-height:1.45}.bingo-win-actions{display:flex;gap:8px;flex-wrap:wrap}.bingo-win-actions button{flex:1 1 auto;min-height:42px}.claim-highlight{outline:3px solid #facc15!important;box-shadow:0 0 0 5px #facc1544,0 12px 28px #0008!important;animation:claimHighlight .65s ease-in-out 3}@keyframes bingoWinPop{from{opacity:0;transform:translateY(-12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}@keyframes claimHighlight{50%{background:#59430d}}@media(max-width:760px){.bingo-win-notice{top:92px;left:8px;right:8px;width:auto;padding:13px}.bingo-win-notice.is-minimized{display:none}.bingo-win-heading{font-size:.94rem}.bingo-win-actions{display:grid;grid-template-columns:1fr 1fr}.bingo-win-actions button:last-child{grid-column:1/-1}.bingo-win-restore{position:fixed;z-index:2147483001;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:calc(100vw - 24px);padding:11px 15px;border:1px solid #facc15;border-radius:999px;background:linear-gradient(110deg,#713f12,#422006);color:#fff7cc;font-weight:900;box-shadow:0 8px 28px #000b}.bingo-win-restore[hidden]{display:none}}@media(prefers-reduced-motion:reduce){.bingo-win-notice,.claim-highlight{animation:none!important}}`;
   document.head.append(style);
+}
+function minimizeBingoNotice(){
+  const notice=$("bingoWinNotice");
+  if(!notice||window.innerWidth>760)return;
+  notice.classList.add("is-minimized");
+  let restore=$("bingoWinRestore");
+  if(!restore){
+    restore=document.createElement("button");
+    restore.type="button";restore.id="bingoWinRestore";restore.className="bingo-win-restore";
+    restore.textContent="🏆 Ganador pendiente · Mostrar aviso";
+    restore.onclick=()=>{notice.classList.remove("is-minimized");restore.hidden=true;};
+    document.body.append(restore);
+  }
+  restore.hidden=false;
+}
+function removeBingoRestore(){
+  const restore=$("bingoWinRestore");
+  if(restore)restore.remove();
 }
 function focusClaimsSection(){
   const fold=$("mobileClaims"),list=$("claims");
@@ -331,6 +349,7 @@ function renderClaims(){
   if(resolutionClaims.length){
     ensureBingoNoticeStyles();
     const first=resolutionClaims[0],playerName=first.p.name||"Jugador";
+    const wasMinimized=!!bingoNotice?.classList.contains("is-minimized");
     if(!bingoNotice){bingoNotice=document.createElement("div");bingoNotice.id="bingoWinNotice";bingoNotice.className="bingo-win-notice";document.body.append(bingoNotice);}
     const namesSummary=resolutionClaims.slice(0,5).map(x=>escapeHtml(x.p.name||"Jugador")+" · Cartón "+escapeHtml(x.c.cardId||"")).join("<br>");
     const freshClaims=resolutionClaims.filter(({c})=>!c.continuedAt);
@@ -338,13 +357,14 @@ function renderClaims(){
     const claimCount=resolutionClaims.length;
     const continueButton=freshClaims.length?'<button type="button" class="gold" id="continueBingoDraw">▶ Continuar sorteo</button>':"";
     bingoNotice.innerHTML=`<div class="bingo-win-heading">🏆 ${freeMode?"¡FIGURA DE JUEGO LIBRE COMPLETADA!":"¡ALGUIEN COMPLETÓ EL BINGO!"}</div><div class="bingo-win-detail">${claimCount>1?`<b>Hay ${claimCount} solicitudes pendientes de ${freeMode?"Juego Libre":"Cartón Lleno"}.</b><div style="margin-top:6px">${namesSummary}${claimCount>5?"<br>y más participantes…":""}</div>`:`<b>${escapeHtml(playerName)}</b> · Cartón ${escapeHtml(first.c.cardId||"")}`} · ${escapeHtml(first.c.mode||"")} · Juego #${Number(first.c.game||1)}</div><div class="bingo-win-actions"><button type="button" class="blue" id="viewBingoPlayer">👁 Ver cartón</button>${continueButton}${claimCount>1?'<button type="button" class="purple" id="rouletteBingoClaims">🎡 Elegir ganador con ruleta</button>':""}<button type="button" class="primary" id="confirmBingoWinner">🏆 Confirmar ganador</button></div>`;
-    bingoNotice.querySelector("#viewBingoPlayer").onclick=()=>showClaimCard(first.id,first.c.cardId,first.c);
+    if(wasMinimized)bingoNotice.classList.add("is-minimized");
+    bingoNotice.querySelector("#viewBingoPlayer").onclick=()=>{minimizeBingoNotice();showClaimCard(first.id,first.c.cardId,first.c);};
     const continueBtn=bingoNotice.querySelector("#continueBingoDraw");
     if(continueBtn)continueBtn.onclick=async e=>{e.currentTarget.disabled=true;try{await continueBingoClaim(first.id,first.i);}catch(error){alert("No se pudo continuar el sorteo: "+error.message);e.currentTarget.disabled=false;}};
     bingoNotice.querySelector("#confirmBingoWinner").onclick=async e=>{e.currentTarget.disabled=true;try{await reviewClaim(first.id,first.i,"approved");}catch(error){alert("No se pudo confirmar al ganador: "+error.message);e.currentTarget.disabled=false;}};
     const rouletteButton=bingoNotice.querySelector("#rouletteBingoClaims");
     if(rouletteButton)rouletteButton.onclick=()=>resolveBingoClaimsWithRoulette(resolutionClaims);
-  }else if(bingoNotice){bingoNotice.remove();}
+  }else if(bingoNotice){bingoNotice.remove();removeBingoRestore();}
 
   if(!entries.length){list.innerHTML='<p class="muted">Aún no hay solicitudes.</p>';return;}
   list.innerHTML="";
