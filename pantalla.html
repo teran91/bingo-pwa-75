@@ -90,7 +90,7 @@ body{padding:clamp(7px,1vw,16px)}
 .screen-kicker{font-size:clamp(1.1rem,2.8vw,2.4rem);font-weight:950;letter-spacing:.14em;color:#fde68a;text-transform:uppercase}
 .screen-heading{font-size:clamp(1.7rem,4vw,3.7rem);font-weight:1000;line-height:1.08;margin:12px 0;color:#fff;text-shadow:0 0 24px #60a5fa66}
 .screen-copy{font-size:clamp(1rem,2vw,1.7rem);color:#cbd5e1;margin:10px auto 22px}
-.wait-layout{display:grid;grid-template-columns:1fr auto;gap:clamp(18px,4vw,55px);align-items:center;text-align:left;margin-top:20px}
+.wait-layout{display:grid;grid-template-columns:1fr auto;gap:clamp(18px,4vw,55px);align-items:center;text-align:left;margin-top:20px}.wait-copy{display:flex;flex-direction:column;align-items:flex-start;gap:18px}.wait-room{display:block;width:max-content;max-width:100%;margin:0}
 .wait-qr{width:clamp(180px,24vw,330px);aspect-ratio:1;object-fit:contain;background:white;padding:12px;border-radius:18px;box-shadow:0 0 35px #facc1566}
 .wait-instructions{font-size:clamp(1.1rem,2.4vw,2rem);font-weight:800;line-height:1.45;color:#e2e8f0}
 .wait-room{display:inline-block;margin-top:15px;padding:9px 18px;border:1px solid #facc15;border-radius:999px;color:#fde68a;font-size:clamp(1rem,1.8vw,1.4rem);font-weight:900;letter-spacing:.12em}
@@ -104,7 +104,7 @@ body{padding:clamp(7px,1vw,16px)}
 @keyframes screenWinnerScroll{from{transform:translateY(0)}to{transform:translateY(-50%)}}
 .finish-winners:hover .finish-winners-track{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.finish-winners-track{animation:none!important}}
-@media(max-width:700px){.wait-layout{grid-template-columns:1fr;text-align:center}.wait-qr{margin:auto}.screen-state-card{padding:20px}}
+@media(max-width:700px){.wait-layout{grid-template-columns:1fr;text-align:center}.wait-copy{align-items:center}.wait-qr{margin:auto}.screen-state-card{padding:20px}}
 @media(prefers-reduced-motion:reduce){.screen-state:before,.screen-state:after,.animated-bingo span{animation:none!important}}
 
 @media(prefers-reduced-motion:reduce){.cell,.last,.letter span{animation:none!important;transition:none!important}}
@@ -274,7 +274,7 @@ html,body{
 <div class="screen-state" id="waitingScreen"><div class="screen-state-card">
 <div class="animated-bingo" aria-label="BINGO"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
 <div class="screen-kicker">¡PREPÁRATE PARA JUGAR!</div><h1 class="screen-heading">Escanea el código QR y recibe tus cartones</h1>
-<div class="wait-layout"><div class="wait-instructions">1. Abre la cámara de tu teléfono.<br>2. Escanea el código QR.<br>3. Ingresa tu nombre y espera tus cartones.<div class="wait-room" id="waitRoom">SALA -----</div></div><img class="wait-qr" id="waitQR" alt="Código QR para ingresar al bingo"></div>
+<div class="wait-layout"><div class="wait-copy"><div class="wait-instructions">1. Abre la cámara de tu teléfono.<br>2. Escanea el código QR.<br>3. Ingresa tu nombre y espera tus cartones.</div><div class="wait-room" id="waitRoom">SALA -----</div></div><img class="wait-qr" id="waitQR" alt="Código QR para ingresar al bingo"></div>
 <div class="screen-copy">¡La diversión está por comenzar!</div></div></div>
 <div class="screen-state" id="finishedScreen"><div class="screen-state-card">
 <div class="animated-bingo" aria-label="BINGO"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
