@@ -14,6 +14,25 @@ const configured = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("R
 let app, auth, db, uid, currentRoom, isAdmin=false, state={}, players={}, presence={}, autoTimer=null, voiceOn=true, cardsForPlayer=[], playerClaims=[], adminRequests={}, presenceListener=null;
 let rouletteNames=[], rouletteAngle=0, rouletteBusy=false, rouletteBinguitoCandidates=null; let pendingPlayersInitialized=false, previousPendingPlayers=new Set();
 const claimLocks = new Set();
+let playerNotificationSequence=0;
+function addPlayerNotification(title,message,options={}){
+  const big=!!options.big,toastMs=Number(options.toastMs||30000);
+  const stack=$("playerToastStack"),history=$("playerNotificationHistory");
+  if(!stack||!history)return;
+  const toast=document.createElement("div");
+  toast.className="player-toast"+(big?" player-toast-big":"");
+  const icon=big?"🏆":"🔔";
+  const heading=document.createElement("strong");heading.textContent=icon+" "+title;
+  const body=document.createElement("span");body.textContent=message;
+  toast.append(heading,body);stack.append(toast);
+  const item=document.createElement("div");item.className="player-notification-item";
+  const itemTitle=document.createElement("strong");itemTitle.textContent=icon+" "+title;
+  const itemText=document.createElement("span");itemText.textContent=message;
+  item.append(itemTitle,itemText);history.prepend(item);history.classList.remove("hidden");
+  setTimeout(()=>{toast.classList.add("notification-leave");setTimeout(()=>toast.remove(),350);},toastMs);
+  setTimeout(()=>{item.classList.add("notification-leave");setTimeout(()=>item.remove(),350);},30000);
+  setTimeout(()=>{if(!history.children.length)history.classList.add("hidden");},30400);
+}
 const statusHome = msg => { $("homeStatus").textContent=msg; $("homeStatus").classList.remove("hidden"); };
 const roomRef = (room, path="") => ref(db, `rooms/${room}${path ? "/"+path : ""}`);
 const safeRoom = s => s.replace(/[^A-Z0-9]/g,"").slice(0,8);
@@ -655,9 +674,22 @@ async function joinAsPlayer(){
       gameView.classList.remove("hidden");gameView.style.removeProperty("display");
       $("playerGameMessage").textContent="✓ Ya estás en la sala. ¡Bienvenido al Bingo!";$("playerGameMessage").classList.remove("hidden","warn");$("playerGameMessage").classList.add("ok");
       $("playerStatus").textContent="Conectado";
+      cardsForPlayer=previous.cards||[];playerClaims=previous.claims||[];
+      addPlayerNotification("¡Ya estás en la sala!","Te has conectado correctamente. Espera tus cartones y disfruta del Bingo.",{toastMs:30000});
       onValue(roomRef(currentRoom,"state"),s=>{state=s.val()||{called:[]};renderPlayer();});
-      onValue(roomRef(currentRoom,`players/${uid}`),s=>{const p=s.val();if(p){cardsForPlayer=p.cards||[];playerClaims=p.claims||[];renderPlayer();}});
-      cardsForPlayer=previous.cards||[];playerClaims=previous.claims||[];renderPlayer();button.textContent="Ya estás en la sala";
+      onValue(roomRef(currentRoom,"players/"+uid),s=>{
+        const p=s.val();if(!p)return;
+        const oldCards=cardsForPlayer.length,oldClaims=playerClaims;
+        cardsForPlayer=p.cards||[];playerClaims=p.claims||[];
+        if(oldCards===0&&cardsForPlayer.length>0)addPlayerNotification("¡Tus cartones están listos!","El administrador te asignó "+cardsForPlayer.length+" cartón(es). ¡Mucha suerte!",{toastMs:30000});
+        const previousById=new Map(oldClaims.map(c=>[c.claimId,c]));
+        playerClaims.forEach(claim=>{
+          const before=previousById.get(claim.claimId);
+          if(claim.status==="approved"&&before?.status!=="approved")addPlayerNotification("¡FELICITACIONES, GANASTE EL BINGO!","El administrador confirmó tu premio: "+(claim.mode||"Cartón Lleno (Bingo)")+" · Cartón "+(claim.cardId||"")+".",{big:true,toastMs:10000});
+        });
+        renderPlayer();
+      });
+      renderPlayer();button.textContent="Ya estás en la sala";
     }catch(error){
       console.error("Error al ingresar a la sala:",error);
       message.classList.remove("hidden","ok");message.classList.add("warn");
