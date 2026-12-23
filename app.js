@@ -60,7 +60,7 @@ function showPlayerNewGameIntro(gameNumber){
   },6500);
 }
 function addPlayerNotification(title,message,options={}){
-  const toastMs=10000;
+  const toastMs=Number(options.toastMs)||10000;
   const stack=$("playerToastStack"),history=$("playerNotificationHistory");
   if(!stack||!history)return;
   const toast=document.createElement("div");
@@ -378,14 +378,23 @@ function renderClaims(){
   });
   // El aviso flotante independiente de ganador fue retirado por solicitud del administrador.
   document.getElementById("winnerClaimToast")?.remove();
+  // Publicar el estado de revisión para que la pantalla pública y todos los jugadores
+  // sepan cuándo hay una solicitud pendiente, sin mostrar un aviso flotante al administrador.
+  const reviewId=resolutionClaims.map(({id,c})=>id+":"+String(c.claimId||c.cardId||"")+":"+Number(c.game||1)+":"+String(c.mode||"")).sort().join("|");
+  const currentReview=state.claimReview||{};
+  const reviewActive=resolutionClaims.length>0;
+  if(Boolean(currentReview.active)!==reviewActive||String(currentReview.id||"")!==reviewId){
+    const nextReview=reviewActive?{active:true,id:reviewId,count:resolutionClaims.length,mode:resolutionClaims[0].c.mode||"Bingo",updatedAt:Date.now()}:{active:false,id:"",count:0,mode:"",updatedAt:Date.now()};
+    state.claimReview=nextReview;
+    set(roomRef(currentRoom,"state/claimReview"),nextReview).catch(error=>console.warn("No se pudo publicar el estado de revisión:",error));
+  }
   // Pausar el automático ante cualquier solicitud de premio que requiera revisión.
   if(resolutionClaims.length)stopAuto();
-  // La pantalla pública muestra la celebración BINGO mientras haya reclamos de Cartón Lleno pendientes.
-  if(bingoClaims.length){
-    if(state.displayMode!=="bingo-pending"){
-      state.displayMode="bingo-pending";
-      set(roomRef(currentRoom,"state/displayMode"),"bingo-pending").catch(error=>console.warn("No se pudo activar la pantalla de resolución de Bingo:",error));
-    }
+  // La pantalla pública cambia a «Estamos definiendo al ganador» mientras exista
+  // cualquier solicitud pendiente, sin importar la modalidad del premio.
+  if(resolutionClaims.length&&state.displayMode!=="bingo-pending"){
+    state.displayMode="bingo-pending";
+    set(roomRef(currentRoom,"state/displayMode"),"bingo-pending").catch(error=>console.warn("No se pudo activar la pantalla de revisión del ganador:",error));
   }
   // No restaurar el tablero desde renderClaims cuando la lista llega vacía:
   // los listeners de state y players pueden ejecutarse en distinto orden y provocar
@@ -639,16 +648,18 @@ async function reviewClaim(playerId,index,status){
   claims[index]={...claim,status,reviewedAt:Date.now()};
   await update(roomRef(currentRoom,`players/${playerId}`),{claims});
   players[playerId]={...p,claims};
-  // Al resolver una solicitud, comprobar el conjunto actualizado antes de devolver
-  // la pantalla pública al tablero. Evita depender del orden de los listeners Firebase.
-  const remainingBingoClaims=Object.values(players||{}).some(player=>(player.claims||[]).some(item=>{
-    const itemStatus=String(item.status||"pending").trim().toLowerCase();
-    const itemMode=String(item.mode||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
-    return !["approved","rejected"].includes(itemStatus)&&(itemMode.includes("bingo")||itemMode.includes("carton lleno"));
-  }));
-  if(!remainingBingoClaims&&state.displayMode==="bingo-pending"){
-    state.displayMode="game";
-    await set(roomRef(currentRoom,"state/displayMode"),"game");
+  // Consultar todos los participantes después de guardar la revisión para no depender
+  // de que los listeners hayan recibido ya los cambios de otros jugadores.
+  const latestPlayersSnap=await get(roomRef(currentRoom,"players"));
+  const latestPlayers=latestPlayersSnap.val()||{};
+  const remainingClaims=Object.values(latestPlayers).some(player=>(player.claims||[]).some(item=>!["approved","rejected"].includes(String(item.status||"pending").trim().toLowerCase())));
+  if(!remainingClaims){
+    state.claimReview={active:false,id:"",count:0,mode:"",updatedAt:Date.now()};
+    await set(roomRef(currentRoom,"state/claimReview"),state.claimReview);
+    if(state.displayMode==="bingo-pending"){
+      state.displayMode="game";
+      await set(roomRef(currentRoom,"state/displayMode"),"game");
+    }
   }
   if(status==="approved"){
     const stagePattern=(state.binguitos?.patterns||[]).find(x=>x.mode===claim.mode);
@@ -1161,7 +1172,7 @@ async function joinAsPlayer(){
       $("playerStatus").textContent=databaseConnected?"Conectado":"Sin conexión · reconectando…";
       cardsForPlayer=previous.cards||[];playerClaims=previous.claims||[];
       addPlayerNotification("¡Ya estás en la sala!","Te has conectado correctamente. Espera tus cartones y disfruta del Bingo.",{toastMs:30000});
-      let playerCelebrationSnapshotReady=false,lastPlayerCelebrationId=null,previousPlayerGame=null;onValue(roomRef(currentRoom,"state"),s=>{state=s.val()||{called:[]};const currentGame=Number(state.game||1);if(previousPlayerGame!==null&&currentGame!==previousPlayerGame){showPlayerNewGameIntro(currentGame);}previousPlayerGame=currentGame;const celebration=state.celebration;if(!playerCelebrationSnapshotReady){lastPlayerCelebrationId=celebration?.id||null;playerCelebrationSnapshotReady=true;}else if(celebration?.id&&celebration.id!==lastPlayerCelebrationId&&celebration.type==="bingo"&&Number(celebration.game||1)===Number(state.game||1)){lastPlayerCelebrationId=celebration.id;addPlayerNotification("¡ATENCIÓN! ¡BINGO!","Se ha anunciado un Bingo. Todos los jugadores deben esperar las instrucciones del administrador para continuar.",{big:true});}renderPlayer();});
+      let playerCelebrationSnapshotReady=false,lastPlayerCelebrationId=null,previousPlayerGame=null,lastPlayerReviewId=null;onValue(roomRef(currentRoom,"state"),s=>{state=s.val()||{called:[]};const currentGame=Number(state.game||1);if(previousPlayerGame!==null&&currentGame!==previousPlayerGame){showPlayerNewGameIntro(currentGame);}previousPlayerGame=currentGame;const celebration=state.celebration;if(!playerCelebrationSnapshotReady){lastPlayerCelebrationId=celebration?.id||null;playerCelebrationSnapshotReady=true;}else if(celebration?.id&&celebration.id!==lastPlayerCelebrationId&&celebration.type==="bingo"&&Number(celebration.game||1)===Number(state.game||1)){lastPlayerCelebrationId=celebration.id;addPlayerNotification("¡ATENCIÓN! ¡BINGO!","Se ha anunciado un Bingo. Todos los jugadores deben esperar las instrucciones del administrador para continuar.",{big:true});}const review=state.claimReview||{};if(review.active&&review.id&&review.id!==lastPlayerReviewId){lastPlayerReviewId=review.id;addPlayerNotification("🏆 GANADOR EN REVISIÓN","El administrador está revisando el cartón. Todos los jugadores deben esperar la confirmación oficial antes de continuar.",{toastMs:14000});}else if(!review.active){lastPlayerReviewId=null;}renderPlayer();});
       onValue(roomRef(currentRoom,"players/"+uid),s=>{
         const p=s.val();if(!p)return;
         const oldCards=cardsForPlayer.length,oldClaims=playerClaims;
