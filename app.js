@@ -337,7 +337,8 @@ async function openAdmin(){
     if(!results.some(r=>Number(r.game)===gameNumber)){
       await update(roomRef(currentRoom,"state"),{results:[...results,result]});
     }
-    await update(roomRef(currentRoom,"state"),{called:[],history:[],game:gameNumber+1,displayMode:"intro",introAt:Date.now(),updatedAt:Date.now()});
+    const binguitoConfig=state.binguitos||{enabled:false,patterns:[]};
+    await update(roomRef(currentRoom,"state"),{called:[],history:[],game:gameNumber+1,mode:"Cartón Lleno (Bingo)",binguitos:{...binguitoConfig,currentIndex:0,status:"inactive",winnerClaimId:null},displayMode:"intro",introAt:Date.now(),updatedAt:Date.now()});
   };
 }
 function stopAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null;}const btn=$("auto");if(btn)btn.textContent="▶ Automático";}
