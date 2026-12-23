@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07152e">
+<title>Bingo 75 Offline - Móvil</title>
+<style>
+:root{color-scheme:dark;--bg:#07152e;--panel:#102344;--blue:#2563eb;--gold:#facc15;--text:#f8fafc;--muted:#a9bad2}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(circle at 15% 0%,#173d79 0,#0b1d3b 38%,#050d1d 100%);color:var(--text)}
+body{padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom);user-select:none;-webkit-tap-highlight-color:transparent}
+button,select,input{font:inherit}button{touch-action:manipulation;cursor:pointer}
+.app{max-width:760px;margin:auto;padding:10px 0 22px;display:flex;flex-direction:column;gap:12px}
+header{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;background:#0a1930dd;border:1px solid #ffffff20;border-radius:17px;padding:12px;box-shadow:0 10px 28px #0005}
+.brand{font-weight:900;color:var(--gold);font-size:1rem}.game{font-size:.8rem;color:var(--muted);margin-top:3px}
+select{width:100%;margin-top:8px;background:#142b4d;color:white;border:1px solid #55739b;border-radius:10px;padding:9px;font-size:.85rem}
+.last{min-width:112px;text-align:center;border:2px solid #f59e0b;border-radius:16px;padding:9px 12px;background:linear-gradient(145deg,#173d79,#09162c);box-shadow:0 0 20px #f59e0b40}
+.last small{display:block;color:#fde68a;font-weight:900;letter-spacing:1px}.last strong{font-size:2rem;line-height:1.2}
+.counter{text-align:center;color:#dbeafe;font-weight:800;font-size:.85rem;margin-top:4px}
+.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.btn{border:0;border-radius:12px;padding:12px 8px;font-size:.88rem;font-weight:850;color:white;min-height:46px;box-shadow:0 4px 12px #0003}
+.btn:active{transform:scale(.97)}.voice{background:#334155}.voice.on{background:#0f766e}.auto{background:#5145cd}.auto.running{background:#b45309}.draw{background:linear-gradient(135deg,#22c55e,#15803d)}.bingo{background:linear-gradient(135deg,#facc15,#ea580c);color:#172033}.roulette{background:linear-gradient(135deg,#9333ea,#6d28d9)}.new{background:linear-gradient(135deg,#3b82f6,#1d4ed8)}
+.board-wrap{background:#09172cbb;border:1px solid #ffffff20;border-radius:16px;padding:8px;box-shadow:0 10px 25px #0004}
+.board{display:grid;gap:4px}.row{display:grid;grid-template-columns:27px repeat(15,minmax(0,1fr));gap:3px}
+.letter,.cell{min-width:0;aspect-ratio:1;display:grid;place-items:center;border-radius:6px;font-weight:900}
+.letter{font-size:1rem;color:#fde68a;background:linear-gradient(145deg,#1e40af,#101b36);border:1px solid #facc1566;text-shadow:0 0 8px #facc15}
+.cell{font-size:clamp(.62rem,2.7vw,.9rem);background:hsl(220 65% 29%);border:1px solid #ffffff18;color:#f8fafc;padding:0}
+.cell.called{background:linear-gradient(145deg,#fde047,#f59e0b 60%,#ea580c);color:#111827;border:1px solid #fff3a6;box-shadow:0 0 8px #facc1580}
+.cell.last-called{outline:2px solid white;outline-offset:-2px;transform:scale(1.04)}
+.history{background:#0a1930dd;border:1px solid #ffffff20;border-radius:14px;padding:10px}
+.history h2{font-size:.78rem;color:var(--muted);margin:0 0 8px;text-transform:uppercase;letter-spacing:.8px}
+.history-list{display:flex;gap:7px;overflow-x:auto;padding:2px 1px 5px}
+.ball{flex:0 0 42px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 30% 22%,#fff,#dbeafe 55%,#64748b);color:#10213b;font-size:.75rem;font-weight:950;box-shadow:inset -3px -4px 6px #0f172a55,0 3px 6px #0005}
+.ball:first-child{background:radial-gradient(circle at 30% 22%,#fff9c2,#fde047 55%,#b45309);color:#422006}
+.hint{text-align:center;color:#8fa6c5;font-size:.72rem}
+.backdrop{display:none;position:fixed;inset:0;z-index:10;background:#020817df;backdrop-filter:blur(7px);align-items:center;justify-content:center;padding:14px}
+.backdrop.open{display:flex}.modal{width:min(100%,520px);max-height:90dvh;overflow:auto;background:linear-gradient(160deg,#142b4d,#08162d);border:1px solid #ffffff35;border-radius:20px;padding:20px;text-align:center;box-shadow:0 20px 60px #0009}
+.modal h2{color:#fde047;margin:0 0 10px}.sub{color:#cbd5e1;font-size:.9rem}.actions{display:grid;gap:8px;margin-top:16px}.bingo-title{font-size:clamp(2.8rem,12vw,4.5rem);font-weight:1000;letter-spacing:2px;color:#fde047;text-shadow:0 0 20px #f59e0b;animation:bounce .8s ease-in-out infinite alternate}
+@keyframes bounce{to{transform:translateY(-8px) scale(1.06);color:#fb923c}}
+.winner{display:none;background:linear-gradient(135deg,#facc15,#f97316);color:#172033;font-weight:950;border-radius:12px;padding:12px;margin:12px 0}.winner.show{display:block}
+.roulette-layout{display:grid;gap:14px}.wheel-wrap{position:relative;margin:8px auto}.pointer{position:absolute;left:50%;top:-9px;transform:translateX(-50%);border-left:12px solid transparent;border-right:12px solid transparent;border-top:24px solid #fde047;z-index:2}
+#wheel{width:min(76vw,300px);height:min(76vw,300px);max-width:300px;border-radius:50%;box-shadow:0 0 0 4px #f59e0b,0 8px 24px #0008}
+.input-row{display:flex;gap:7px}.input-row input{min-width:0;flex:1;background:#07152e;color:white;border:1px solid #55739b;border-radius:9px;padding:11px}
+.people{display:grid;gap:6px;max-height:130px;overflow:auto;margin:10px 0}.person{display:flex;justify-content:space-between;align-items:center;background:#ffffff12;padding:8px 10px;border-radius:9px;text-align:left}
+.person button{border:0;background:none;color:#fca5a5;font-size:1.2rem}
+@media(min-width:600px){.app{padding-top:18px}.controls{grid-template-columns:repeat(3,1fr)}.row{grid-template-columns:40px repeat(15,minmax(0,1fr));gap:5px}.letter,.cell{border-radius:8px}.letter{font-size:1.5rem}.cell{font-size:1rem}.board-wrap{padding:12px}.roulette-layout{grid-template-columns:1fr 1fr;align-items:center}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div><div class="brand">🎱 BINGO 75 · OFFLINE</div><div class="game" id="gameNumber">Juego #1</div>
+ <select id="gameMode" aria-label="Modalidad">
+  <option>Cartón Lleno (Bingo)</option><option>Línea Horizontal</option><option>Línea Vertical</option><option>Diagonal</option><option>Cuatro Esquinas</option><option>Letra X</option><option>Marco / Orilla</option>
+ </select></div>
+ <div><div class="last"><small>ÚLTIMA BALOTA</small><strong id="lastValue">--</strong></div><div class="counter" id="counter">0 / 75</div></div>
+</header>
+<section class="controls">
+ <button class="btn voice on" id="voiceBtn">🔊 Voz · M</button>
+ <button class="btn auto" id="autoBtn">▶ Automático · A</button>
+ <button class="btn draw" id="drawBtn">🟢 Sacar balota · Espacio</button>
+ <button class="btn bingo" id="bingoBtn">🎉 ¡BINGO! · B</button>
+ <button class="btn roulette" id="rouletteBtn">🎡 Ruleta · R</button>
+ <button class="btn new" id="newGameBtn">🔄 Nuevo juego · N</button>
+</section>
+<section class="board-wrap"><main class="board" id="board"></main></section>
+<section class="history"><h2>Historial reciente · últimas 15</h2><div class="history-list" id="historyList"><span class="sub">Aún no han salido balotas</span></div></section>
+<div class="hint">Toca una casilla para marcar o desmarcar una balota. Funciona sin conexión.</div>
+</div>
+
+<div class="backdrop" id="bingoModal"><div class="modal">
+ <div class="bingo-title">¡BINGO!</div><p class="sub" id="bingoModeText"></p><p class="sub">El modo automático se ha pausado para verificar el cartón.</p>
+ <div class="actions"><button class="btn draw" id="continueManualBtn">Continuar jugando</button><button class="btn auto" id="continueAutoBtn">▶ Seguir automático</button><button class="btn roulette" id="openRouletteFromBingoBtn">🎡 Desempatar con ruleta</button><button class="btn new" id="newGameFromBingoBtn">Nuevo juego</button></div>
+</div></div>
+<div class="backdrop" id="confirmModal"><div class="modal"><h2>¿Iniciar nuevo juego?</h2><p class="sub">Se limpiarán las balotas cantadas y el historial actual.</p><div class="actions"><button class="btn voice" id="cancelNewBtn">Cancelar</button><button class="btn new" id="confirmNewBtn">Sí, iniciar nuevo</button></div></div></div>
+<div class="backdrop" id="rouletteModal"><div class="modal">
+ <h2>🎡 Ruleta de desempate</h2><p class="sub">Agrega los nombres empatados y gira para elegir al ganador.</p><div class="winner" id="winnerBanner"></div>
+ <div class="roulette-layout"><div class="wheel-wrap"><div class="pointer"></div><canvas id="wheel" width="320" height="320"></canvas></div>
+ <div><div class="input-row"><input id="participantInput" placeholder="Nombre o número de cartón"><button class="btn draw" id="addParticipantBtn">+</button></div><div class="people" id="participantList"></div>
+ <div class="actions"><button class="btn bingo" id="spinBtn">🎯 Girar ruleta</button><button class="btn voice" id="removeWinnerBtn" hidden>Quitar ganador</button><button class="btn voice" id="clearParticipantsBtn">Limpiar participantes</button></div></div></div>
+ <div class="actions"><button class="btn new" id="closeRouletteBtn">Cerrar ruleta</button></div>
+</div></div>
+
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+ const $=id=>document.getElementById(id), letters=['B','I','N','G','O'], total=75;
+ let game=1,called=new Set(),history=[],voice=true,auto=false,autoTimer=null,deadline=0;
+ let participants=['Ganador 1','Ganador 2'],angle=0,spinning=false,winnerIndex=-1;
+ const cellMap=new Map(),colors=['#2563eb','#e11d48','#16a34a','#d97706','#7c3aed','#0891b2','#db2777','#65a30d'];
+ const board=$('board'),ctx=$('wheel').getContext('2d');
+ const letter=n=>letters[Math.floor((n-1)/15)];
+ function speak(t){if(!voice||!('speechSynthesis'in window))return;try{speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=.98;speechSynthesis.speak(u)}catch(e){}}
+ function build(){board.innerHTML='';for(let r=0;r<5;r++){let row=document.createElement('div');row.className='row';let l=document.createElement('div');l.className='letter';l.textContent=letters[r];row.append(l);for(let c=1;c<=15;c++){let n=r*15+c,el=document.createElement('button');el.className='cell';el.textContent=n;el.style.background='hsl(220 65% '+(23+c*.9)+'%)';el.addEventListener('click',()=>toggle(n));cellMap.set(n,el);row.append(el)}board.append(row)}}
+ function render(){ $('counter').textContent=called.size+' / 75';cellMap.forEach((el,n)=>{el.classList.toggle('called',called.has(n));el.classList.remove('last-called')});let last=history[0];$('lastValue').textContent=last?letter(last)+' '+last:'--';if(last)cellMap.get(last)?.classList.add('last-called');$('historyList').innerHTML='';if(!history.length){$('historyList').textContent='Aún no han salido balotas'}else history.slice(0,15).forEach(n=>{let b=document.createElement('span');b.className='ball';b.textContent=letter(n)+'-'+n;$('historyList').append(b)})}
+ function toggle(n){if(called.has(n)){called.delete(n);history=history.filter(x=>x!==n)}else{called.add(n);history.unshift(n);speak(letter(n)+', '+n)}render()}
+ function draw(){let rest=[];for(let n=1;n<=75;n++)if(!called.has(n))rest.push(n);if(!rest.length){stopAuto();speak('Ya salieron todas las balotas');return}let n=rest[Math.floor(Math.random()*rest.length)];called.add(n);history.unshift(n);render();speak(letter(n)+', '+n)}
+ function stopAuto(){auto=false;clearInterval(autoTimer);autoTimer=null;$('autoBtn').classList.remove('running');$('autoBtn').textContent='▶ Automático · A'}
+ function startAuto(){if(called.size===75)return;stopAuto();auto=true;$('autoBtn').classList.add('running');draw();$('autoBtn').textContent='⏸ Automático activo';autoTimer=setInterval(()=>{draw();if(called.size===75)stopAuto()},5000)}
+ function modal(id,on){$(id).classList.toggle('open',on)}
+ function openBingo(){stopAuto();$('bingoModeText').textContent='Modalidad: '+$('gameMode').value;modal('bingoModal',true);speak('¡Bingo!')}
+ function reset(){stopAuto();['bingoModal','confirmModal','rouletteModal'].forEach(id=>modal(id,false));called.clear();history=[];game++;$('gameNumber').textContent='Juego #'+game;render();speak('Nuevo juego número '+game)}
+ function drawWheel(){let c=$('wheel'),x=160,y=160,r=151;ctx.clearRect(0,0,320,320);if(!participants.length){ctx.fillStyle='#1e293b';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText('Agrega participantes',x,y);return}let arc=2*Math.PI/participants.length;participants.forEach((name,i)=>{let s=angle+i*arc,e=s+arc;ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,r,s,e);ctx.closePath();ctx.fillStyle=colors[i%colors.length];ctx.fill();ctx.strokeStyle='#fff9';ctx.lineWidth=2;ctx.stroke();ctx.save();ctx.translate(x,y);ctx.rotate(s+arc/2);ctx.textAlign='right';ctx.fillStyle='white';ctx.font='bold 14px system-ui';ctx.fillText(name.length>16?name.slice(0,15)+'…':name,r-12,5);ctx.restore()});ctx.beginPath();ctx.arc(x,y,22,0,7);ctx.fillStyle='#facc15';ctx.fill();ctx.strokeStyle='#0f172a';ctx.lineWidth=3;ctx.stroke()}
+ function renderPeople(){$('participantList').innerHTML='';participants.forEach((name,i)=>{let d=document.createElement('div');d.className='person';let s=document.createElement('span');s.textContent=name;let b=document.createElement('button');b.textContent='×';b.setAttribute('aria-label','Eliminar '+name);b.onclick=()=>{if(spinning)return;participants.splice(i,1);winnerIndex=-1;$('winnerBanner').classList.remove('show');$('removeWinnerBtn').hidden=true;renderPeople();drawWheel()};d.append(s,b);$('participantList').append(d)})}
+ function addPerson(){let v=$('participantInput').value.trim();if(!v||spinning)return;participants.push(v);$('participantInput').value='';$('winnerBanner').classList.remove('show');$('removeWinnerBtn').hidden=true;renderPeople();drawWheel()}
+ function spin(){if(spinning||participants.length<2)return;spinning=true;$('winnerBanner').classList.remove('show');$('removeWinnerBtn').hidden=true;let start=angle,total= (5+Math.random()*4)*Math.PI*2,duration=4200,at=performance.now();function frame(now){let t=Math.min((now-at)/duration,1),ease=1-Math.pow(1-t,4);angle=start+total*ease;drawWheel();if(t<1)requestAnimationFrame(frame);else{spinning=false;let arc=2*Math.PI/participants.length,norm=((Math.PI*1.5-angle)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);winnerIndex=Math.floor(norm/arc)%participants.length;let name=participants[winnerIndex];$('winnerBanner').textContent='🏆 ¡Ganador: '+name+'!';$('winnerBanner').classList.add('show');$('removeWinnerBtn').hidden=false;speak('El ganador es '+name)}}requestAnimationFrame(frame)}
+ $('voiceBtn').onclick=()=>{voice=!voice;$('voiceBtn').classList.toggle('on',voice);$('voiceBtn').textContent=(voice?'🔊':'🔇')+' Voz · M'};
+ $('autoBtn').onclick=()=>auto?stopAuto():startAuto();$('drawBtn').onclick=draw;$('bingoBtn').onclick=openBingo;$('rouletteBtn').onclick=()=>{stopAuto();modal('bingoModal',false);modal('rouletteModal',true);renderPeople();drawWheel()};
+ $('newGameBtn').onclick=()=>{stopAuto();modal('confirmModal',true)};$('continueManualBtn').onclick=()=>modal('bingoModal',false);$('continueAutoBtn').onclick=()=>{modal('bingoModal',false);startAuto()};$('openRouletteFromBingoBtn').onclick=()=>{$('rouletteBtn').click()};$('newGameFromBingoBtn').onclick=()=>{modal('bingoModal',false);modal('confirmModal',true)};
+ $('cancelNewBtn').onclick=()=>modal('confirmModal',false);$('confirmNewBtn').onclick=reset;$('closeRouletteBtn').onclick=()=>modal('rouletteModal',false);$('addParticipantBtn').onclick=addPerson;$('participantInput').onkeydown=e=>{if(e.key==='Enter')addPerson()};$('spinBtn').onclick=spin;
+ $('removeWinnerBtn').onclick=()=>{if(winnerIndex>=0){participants.splice(winnerIndex,1);winnerIndex=-1;$('removeWinnerBtn').hidden=true;$('winnerBanner').classList.remove('show');renderPeople();drawWheel()}};
+ $('clearParticipantsBtn').onclick=()=>{if(spinning)return;participants=[];winnerIndex=-1;$('removeWinnerBtn').hidden=true;$('winnerBanner').classList.remove('show');renderPeople();drawWheel()};
+ document.addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;let k=e.key.toLowerCase();if(e.code==='Space'){e.preventDefault();if(!document.querySelector('.backdrop.open'))draw()}else if(k==='m')$('voiceBtn').click();else if(k==='a')$('autoBtn').click();else if(k==='b')openBingo();else if(k==='r')$('rouletteBtn').click();else if(k==='n')$('newGameBtn').click();else if(k==='escape')document.querySelectorAll('.backdrop').forEach(x=>x.classList.remove('open'))});
+ build();render();renderPeople();drawWheel();
+});
+</script>
+</body>
+</html>
