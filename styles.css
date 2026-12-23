@@ -331,3 +331,110 @@ body:has(#admin:not(.hidden)) .wrap{width:min(1600px,100%);padding:clamp(10px,1.
   #playerGame .btitle span{min-height:30px}
 }
 @media(prefers-reduced-motion:reduce){#playerGame .num{animation:none!important;transition:none!important}}
+
+
+/* === PORTADAS DE ACCESO: JUGADORES Y ADMINISTRADOR === */
+body:has(#home) .wrap>header.top{
+  padding:12px 4px 18px;
+  border-bottom:1px solid #ffffff18;
+}
+body:has(#home) .wrap>header.top .brand{
+  display:flex;align-items:center;gap:10px;
+  font-size:clamp(1.35rem,3vw,1.8rem);
+  letter-spacing:.09em;
+  text-shadow:0 0 22px #facc1544;
+}
+body:has(#home) .wrap>header.top .brand:first-letter{color:#fff}
+body:has(#home) .wrap>header.top .tag{
+  padding:7px 12px;border:1px solid #facc1555;
+  background:#102b4d;color:#fde68a;letter-spacing:.12em;
+}
+#home.hero{
+  position:relative;isolation:isolate;overflow:hidden;
+  min-height:clamp(470px,70vh,690px);
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  padding:clamp(28px,6vw,72px) 18px;
+  border:1px solid #60a5fa55;
+  border-radius:26px;
+  background:
+    radial-gradient(ellipse at 50% 0,#2563eb55,transparent 48%),
+    radial-gradient(circle at 8% 90%,#0e749044,transparent 35%),
+    linear-gradient(145deg,#102b50f5,#071426f8 68%);
+  box-shadow:0 28px 80px #0008,inset 0 1px 0 #ffffff20;
+}
+#home.hero:before,#home.hero:after{
+  content:"";position:absolute;z-index:-1;border-radius:50%;pointer-events:none;
+  border:1px solid #facc1528;
+}
+#home.hero:before{width:420px;height:420px;top:-260px;right:-110px;box-shadow:0 0 0 28px #3b82f611,0 0 0 58px #3b82f60b}
+#home.hero:after{width:300px;height:300px;bottom:-230px;left:-90px;box-shadow:0 0 0 24px #facc150b}
+#home.hero>.ball{
+  width:clamp(86px,12vw,118px);height:clamp(86px,12vw,118px);
+  border:5px solid #fff4c2;
+  background:radial-gradient(circle at 32% 25%,#fff7bf,#facc15 48%,#d97706);
+  box-shadow:0 0 0 9px #facc1517,0 0 48px #f59e0b66,inset 0 3px 8px #fff9;
+  animation:accessBallFloat 4s ease-in-out infinite;
+}
+@keyframes accessBallFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+#home.hero h1{
+  margin:24px 0 12px;font-size:clamp(2.3rem,6vw,4.4rem);
+  font-weight:1000;letter-spacing:-.045em;
+  text-shadow:0 8px 28px #0008;
+}
+#home.hero>p{max-width:620px;font-size:clamp(1rem,2vw,1.15rem);line-height:1.65;color:#c4d5ec}
+#home.hero>.panel{
+  width:min(520px,100%);padding:clamp(18px,3vw,28px);
+  border:1px solid #60a5fa66;border-radius:20px;
+  background:linear-gradient(145deg,#102b50f2,#08172cf5);
+  box-shadow:0 18px 44px #0007,inset 0 1px 0 #ffffff1c;
+}
+#home .field{gap:9px;margin:10px 0 18px}
+#home .field label{font-size:.9rem;font-weight:850;color:#dbeafe;letter-spacing:.035em}
+#home .field input{
+  min-height:56px;padding:14px 16px;border-radius:13px;
+  border:1px solid #60a5fa88;background:#061326;
+  font-size:1.15rem;font-weight:800;letter-spacing:.09em;
+  box-shadow:inset 0 2px 8px #0006;
+}
+#home .field input:focus{outline:2px solid #facc15;outline-offset:2px;border-color:#facc15}
+#home #joinRoom,#home #adminLogin,#home #createRoom{
+  width:100%;min-height:54px;border-radius:13px;
+  font-size:1rem;font-weight:950;letter-spacing:.015em;
+  box-shadow:0 8px 22px #0005,inset 0 1px 0 #ffffff35;
+  transition:transform .18s ease,filter .18s ease,box-shadow .18s ease;
+}
+#home #joinRoom{background:linear-gradient(110deg,#2563eb,#0ea5e9);border:1px solid #93c5fd}
+#home #adminLogin,#home #createRoom{background:linear-gradient(110deg,#facc15,#f59e0b 58%,#d97706);color:#172033;border:1px solid #fef08a}
+#home #joinRoom:hover,#home #adminLogin:hover,#home #createRoom:hover{transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 12px 28px #0007}
+#home:has(#adminEmail){
+  min-height:0;display:block;padding:clamp(24px,4vw,48px);
+}
+#home:has(#adminEmail)>.panel:first-of-type{
+  max-width:590px!important;margin:24px auto!important;text-align:left!important;
+}
+#home:has(#adminEmail)>.panel:first-of-type h2{
+  display:flex;align-items:center;gap:10px;
+  color:#fde68a;font-size:1.35rem;margin:0 0 8px;
+}
+#home:has(#adminEmail)>.panel:first-of-type h2:before{
+  content:"♛";display:grid;place-items:center;width:40px;height:40px;
+  border-radius:12px;color:#172033;background:linear-gradient(135deg,#fde68a,#d97706);
+  box-shadow:0 5px 16px #f59e0b44;
+}
+#home:has(#adminEmail)>.grid.two{
+  max-width:900px!important;gap:14px;margin:22px auto 0!important;
+}
+#home:has(#adminEmail)>.grid.two>.panel{
+  min-height:210px;display:flex;flex-direction:column;align-items:stretch;
+  border:1px solid #ffffff24;border-radius:18px;
+  background:linear-gradient(145deg,#122d50,#09172b);
+}
+#home:has(#adminEmail)>.grid.two>.panel h2{color:#fde68a;margin:0 0 6px}
+#home:has(#adminEmail)>.grid.two>.panel p{line-height:1.5}
+#home:has(#adminEmail)>.grid.two>.panel button{margin-top:auto}
+@media(max-width:720px){
+  #home.hero{min-height:calc(100svh - 100px);padding:30px 14px;border-radius:18px}
+  #home:has(#adminEmail){min-height:0;padding:20px 12px}
+  #home:has(#adminEmail)>.panel:first-of-type{margin:18px auto!important}
+}
+@media(prefers-reduced-motion:reduce){#home.hero>.ball{animation:none}#home #joinRoom,#home #adminLogin,#home #createRoom{transition:none}}
