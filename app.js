@@ -1152,8 +1152,8 @@ async function adminLogin(){
   try{
     const credential=await signInWithEmailAndPassword(auth,email,password);uid=credential.user.uid;
     msg.textContent="Sesión iniciada correctamente.";msg.classList.add("ok");
-    if(role==="admin"&&roomFromUrl){currentRoom=roomFromUrl;await openAdmin();}
-    else{showAdminHome(true);}
+    if(adminPageFile==="admin-movil.html"&&role==="admin"&&roomFromUrl){currentRoom=roomFromUrl;await openAdmin();}
+    else{history.replaceState({},"",`./${adminPageFile}`);show("home");showAdminHome(true);}
   }catch(e){msg.textContent=e.code==="auth/invalid-credential"?"Correo o contraseña incorrectos.":(e.message||"No se pudo iniciar sesión.");msg.classList.add("warn");}
   finally{button.disabled=false;button.textContent="Ingresar como administrador";}
 }
@@ -1165,10 +1165,10 @@ async function boot(){
     uid=user?.uid||null;
     try{
       if(isAdminPage){
-        if(role==="admin"&&roomFromUrl){
+        if(role==="admin"&&roomFromUrl&&adminPageFile==="admin-movil.html"){
           if(user?.email?.toLowerCase()===ADMIN_EMAIL){currentRoom=roomFromUrl;await openAdmin();}
           else {show("home");$("loginStatus").classList.remove("hidden");$("loginStatus").textContent="Inicia sesión con la cuenta de administración para abrir esta sala.";}
-        }else {show("home");showAdminHome(!!user&&user.email?.toLowerCase()===ADMIN_EMAIL);}
+        }else {show("home");showAdminHome(!!user&&user.email?.toLowerCase()===ADMIN_EMAIL);if(user?.email?.toLowerCase()===ADMIN_EMAIL)history.replaceState({},"",`./${adminPageFile}`);}
       }else{
         if(role==="admin"){location.replace(`./${adminPageFile}${location.search}`);return;}
         if(roomFromUrl && role!=="admin"){
