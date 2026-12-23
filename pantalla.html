@@ -334,7 +334,7 @@ function showState(s){
   freeLive.innerHTML='<b>🎯 JUEGO LIBRE</b><div class="free-preview-grid">'+cells+'</div>';
  }
  freePreview.classList.toggle("show",displayForFree&&free.status==="ready");
- freeLive.classList.toggle("show",free.status==="active");
+ freeLive.classList.toggle("show",free.status==="active"&&displayMode==="game");
 
  const displayMode=s.displayMode||"game";
  const appShell=document.querySelector(".app");
