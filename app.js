@@ -147,12 +147,7 @@ function setBinguitoPanelVisibility(show,animate=true){
 }
 function renderBinguitoPanel(){
  const panel=$("binguitoPanel"),cfgNow=state.binguitos||{};
- if(panel){
-   const inUse=cfgNow.status==="active"||cfgNow.status==="between"||cfgNow.status==="fullcard";
-   const wasInUse=panel.dataset.binguitoInUse==="true";
-   if(inUse&&!wasInUse)setBinguitoPanelVisibility(true,true);
-   panel.dataset.binguitoInUse=String(inUse);
- }
+ // El panel de Binguitos permanece cerrado por defecto; el administrador lo abre manualmente.
 
  const cfg=state.binguitos||{enabled:false,patterns:[],currentIndex:0,status:"inactive"},patterns=Array.isArray((state.binguitos||{}).patterns)?state.binguitos.patterns:[],active=cfg.status==="active"||cfg.status==="between";
  const enabled=$("binguitoEnabled"),list=$("binguitoList"),status=$("binguitoStatus");if(!enabled||!list||!status)return;enabled.checked=!!cfg.enabled;
