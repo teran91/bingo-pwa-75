@@ -434,6 +434,62 @@ async function sendClaim(card,automatic=false){
     renderPlayer();
   }finally{claimLocks.delete(lockKey);}
 }
+let qrStream=null, qrAnimationFrame=null, qrDetector=null, qrBusy=false;
+function stopQrScanner(){
+  if(qrAnimationFrame)cancelAnimationFrame(qrAnimationFrame);
+  qrAnimationFrame=null;qrBusy=false;
+  if(qrStream){qrStream.getTracks().forEach(track=>track.stop());qrStream=null;}
+  const video=$("qrVideo");if(video){video.pause();video.srcObject=null;}
+  $("qrScannerModal")?.classList.add("hidden");
+}
+function roomFromQr(raw){
+  try{
+    const url=new URL(raw,location.origin);
+    const room=url.searchParams.get("room");
+    if(room)return safeRoom(room.toUpperCase());
+  }catch{}
+  const code=String(raw||"").trim().toUpperCase();
+  return /^[A-Z0-9]{4,8}$/.test(code)?code:"";
+}
+async function scanQrFrame(){
+  if(!qrStream||!qrDetector)return;
+  const video=$("qrVideo");
+  if(video.readyState>=2&&!qrBusy){
+    qrBusy=true;
+    try{
+      const codes=await qrDetector.detect(video);
+      if(codes.length){
+        const room=roomFromQr(codes[0].rawValue);
+        if(room){
+          $("roomCode").value=room;
+          stopQrScanner();
+          $("homeStatus").classList.add("hidden");
+          $("joinRoom").click();
+          return;
+        }
+        $("qrScannerStatus").textContent="El QR no corresponde a un acceso de sala de Bingo.";
+      }
+    }catch(error){console.warn("No se pudo leer el QR:",error);}
+    finally{qrBusy=false;}
+  }
+  if(qrStream)qrAnimationFrame=requestAnimationFrame(scanQrFrame);
+}
+async function startQrScanner(){
+  const modal=$("qrScannerModal"),status=$("qrScannerStatus");
+  if(!navigator.mediaDevices?.getUserMedia){status.textContent="Este navegador no permite acceder a la cámara. Ingresa el código de sala manualmente.";modal.classList.remove("hidden");return;}
+  if(!("BarcodeDetector" in window)){status.textContent="El lector QR no está disponible en este navegador. Prueba con Chrome actualizado o ingresa el código manualmente.";modal.classList.remove("hidden");return;}
+  try{
+    qrDetector=new BarcodeDetector({formats:["qr_code"]});
+    modal.classList.remove("hidden");status.textContent="Solicitando acceso a la cámara…";
+    qrStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+    const video=$("qrVideo");video.srcObject=qrStream;await video.play();
+    status.textContent="Buscando código QR… Mantén el código dentro del recuadro.";
+    scanQrFrame();
+  }catch(error){
+    stopQrScanner();modal.classList.remove("hidden");
+    status.textContent=error.name==="NotAllowedError"?"Debes permitir el acceso a la cámara para escanear el QR.":(error.message||"No se pudo iniciar la cámara. Ingresa el código manualmente.");
+  }
+}
 async function joinAsPlayer(){
   currentRoom=roomFromUrl||safeRoom($("roomCode").value.toUpperCase());
   if(!currentRoom){statusHome("Escribe el código de la sala.");return;}
@@ -507,5 +563,9 @@ if($("createRoom"))$("createRoom").addEventListener("click",async()=>{
   if(!auth.currentUser||auth.currentUser.email?.toLowerCase()!==ADMIN_EMAIL){const m=$("loginStatus");m.classList.remove("hidden");m.textContent="Primero inicia sesión en Acceso de administración.";$("adminEmail").focus();return;}
   try{await createRoom();}catch(e){statusHome(e.message);}
 });
+$("openQrScanner")?.addEventListener("click",startQrScanner);
+$("closeQrScanner")?.addEventListener("click",stopQrScanner);
+$("qrScannerModal")?.addEventListener("click",event=>{if(event.target===$("qrScannerModal"))stopQrScanner();});
+window.addEventListener("pagehide",stopQrScanner);
 $("joinRoom").addEventListener("click",async()=>{if(!configured)return;try{if(!auth.currentUser)await signInAnonymously(auth);await joinAsPlayer();}catch(e){statusHome(e.message);}});
 boot();
