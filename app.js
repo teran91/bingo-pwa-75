@@ -355,11 +355,13 @@ function renderClaims(){
   const normalizeClaimMode=value=>String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").trim().toLowerCase();
   const resolutionClaims=entries.filter(({c})=>{
     const status=String(c.status||"pending").trim().toLowerCase();
-    const mode=normalizeClaimMode(c.mode);
-    // Una solicitud sin resolver debe seguir visible aunque la partida haya avanzado o el nombre de modalidad tenga una variante.
-    return !["approved","rejected"].includes(status)&&(mode.includes("bingo")||mode.includes("carton lleno")||mode==="juego libre");
+    // Toda solicitud que no esté aprobada o rechazada requiere atención, sin depender del texto de la modalidad.
+    return !["approved","rejected"].includes(status);
   });
-  const bingoClaims=resolutionClaims.filter(({c})=>normalizeClaimMode(c.mode).includes("bingo")||normalizeClaimMode(c.mode).includes("carton lleno"));
+  const bingoClaims=resolutionClaims.filter(({c})=>{
+    const mode=normalizeClaimMode(c.mode);
+    return mode.includes("bingo")||mode.includes("carton lleno");
+  });
   // Pausar el automático ante cualquier solicitud de premio que requiera revisión.
   if(resolutionClaims.length)stopAuto();
   // La pantalla pública muestra la celebración BINGO mientras haya reclamos de Cartón Lleno pendientes.
@@ -377,15 +379,20 @@ function renderClaims(){
   if(resolutionClaims.length){
     ensureBingoNoticeStyles();
     const first=resolutionClaims[0],playerName=first.p.name||"Jugador";
-    const wasMinimized=!!bingoNotice?.classList.contains("is-minimized");
     if(!bingoNotice){bingoNotice=document.createElement("div");bingoNotice.id="bingoWinNotice";bingoNotice.className="bingo-win-notice";document.body.append(bingoNotice);}
+    // Asegurar que el aviso esté visible por encima de los paneles, en PC y móvil.
+    bingoNotice.classList.remove("is-minimized");
+    bingoNotice.style.setProperty("display","block","important");
+    bingoNotice.style.setProperty("position","fixed","important");
+    bingoNotice.style.setProperty("z-index","2147483000","important");
+    const restoreButton=$("bingoWinRestore");
+    if(restoreButton)restoreButton.remove();
     const namesSummary=resolutionClaims.slice(0,5).map(x=>escapeHtml(x.p.name||"Jugador")+" · Cartón "+escapeHtml(x.c.cardId||"")).join("<br>");
     const freshClaims=resolutionClaims.filter(({c})=>!c.continuedAt);
     const freeMode=normalizeClaimMode(first.c.mode)==="juego libre";
     const claimCount=resolutionClaims.length;
     const continueButton=freshClaims.length?'<button type="button" class="gold" id="continueBingoDraw">▶ Continuar sorteo</button>':"";
     bingoNotice.innerHTML=`<div class="bingo-win-heading">🏆 ${freeMode?"¡FIGURA DE JUEGO LIBRE COMPLETADA!":"¡ALGUIEN COMPLETÓ EL BINGO!"}</div><div class="bingo-win-detail">${claimCount>1?`<b>Hay ${claimCount} solicitudes pendientes de ${freeMode?"Juego Libre":"Cartón Lleno"}.</b><div style="margin-top:6px">${namesSummary}${claimCount>5?"<br>y más participantes…":""}</div>`:`<b>${escapeHtml(playerName)}</b> · Cartón ${escapeHtml(first.c.cardId||"")}`} · ${escapeHtml(first.c.mode||"")} · Juego #${Number(first.c.game||1)}</div><div class="bingo-win-actions"><button type="button" class="blue" id="viewBingoPlayer">👁 Ver cartón</button>${continueButton}${claimCount>1?'<button type="button" class="purple" id="rouletteBingoClaims">🎡 Elegir ganador con ruleta</button>':""}<button type="button" class="primary" id="confirmBingoWinner">🏆 Confirmar ganador</button></div>`;
-    if(wasMinimized)bingoNotice.classList.add("is-minimized");
     bingoNotice.querySelector("#viewBingoPlayer").onclick=()=>{minimizeBingoNotice();showClaimCard(first.id,first.c.cardId,first.c);};
     const continueBtn=bingoNotice.querySelector("#continueBingoDraw");
     if(continueBtn)continueBtn.onclick=async e=>{e.currentTarget.disabled=true;try{await continueBingoClaim(first.id,first.i);}catch(error){alert("No se pudo continuar el sorteo: "+error.message);e.currentTarget.disabled=false;}};
