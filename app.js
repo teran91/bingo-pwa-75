@@ -164,7 +164,7 @@ function updateAdminListLimit(list){
   if(!list||!["participantAssignments","winners","gameResults","backupList"].includes(list.id))return;
   const rows=[...list.children].filter(row=>row.classList?.contains("item"));
   const expanded=list.dataset.expanded==="true";
-  rows.forEach((row,index)=>row.classList.toggle("hidden",!expanded&&index>=5));
+  rows.forEach((row,index)=>row.classList.toggle("admin-list-limit-hidden",!expanded&&index>=5));
   list.querySelector("[data-limit-toggle]")?.remove();
   if(rows.length<=5){list.dataset.expanded="false";return;}
   const toggle=document.createElement("button");
