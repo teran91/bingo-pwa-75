@@ -789,6 +789,22 @@ async function openAdmin(){
     const newPending=[...pendingNow].filter(id=>!previousPendingPlayers.has(id));
     const firstSnapshot=!pendingPlayersInitialized;
     players=nextPlayers;
+    // Activar la pantalla pública desde el listener de participantes, sin depender
+    // de renderClaims() ni del nombre de la modalidad.
+    const pendingReviewEntries=Object.entries(nextPlayers).flatMap(([playerId,player])=>(player.claims||[])
+      .filter(claim=>!["approved","rejected"].includes(String(claim.status||"pending").trim().toLowerCase()))
+      .map(claim=>({playerId,claim})));
+    if(pendingReviewEntries.length){
+      const pendingReviewId=pendingReviewEntries.map(({playerId,claim})=>playerId+":"+String(claim.claimId||claim.cardId||"")+":"+Number(claim.game||1)+":"+String(claim.mode||"")).sort().join("|");
+      const currentReview=state.claimReview||{};
+      if(currentReview.active!==true||String(currentReview.id||"")!==pendingReviewId||state.displayMode!=="bingo-pending"){
+        const nextReview={active:true,id:pendingReviewId,count:pendingReviewEntries.length,mode:pendingReviewEntries[0].claim.mode||"Premio",updatedAt:Date.now()};
+        state.claimReview=nextReview;
+        state.displayMode="bingo-pending";
+        update(roomRef(currentRoom,"state"),{claimReview:nextReview,displayMode:"bingo-pending",updatedAt:Date.now()})
+          .catch(error=>console.warn("No se pudo activar la pantalla pública de revisión:",error));
+      }
+    }
     if(pendingNow.size&&(newPending.length||firstSnapshot)){
       const ids=newPending.length?newPending:[...pendingNow];
       const names=ids.slice(0,4).map(id=>players[id]?.name||"Nuevo jugador").join(", ");
