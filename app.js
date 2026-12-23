@@ -585,8 +585,11 @@ async function joinAsPlayer(){
         joinedAt:previous.joinedAt||Date.now()
       });
       startPlayerPresence();
-      $("player").querySelector(".player-entry-card")?.classList.add("hidden");
-      $("playerGame").classList.remove("hidden");$("playerStatus").textContent="Conectado";
+      const entryCard=$("playerEntryCard"),gameView=$("playerGame");
+      if(entryCard){entryCard.classList.add("hidden");entryCard.style.setProperty("display","none","important");}
+      gameView.classList.remove("hidden");gameView.style.removeProperty("display");
+      $("playerGameMessage").textContent="✓ Ya estás en la sala. ¡Bienvenido al Bingo!";$("playerGameMessage").classList.remove("hidden","warn");$("playerGameMessage").classList.add("ok");
+      $("playerStatus").textContent="Conectado";
       onValue(roomRef(currentRoom,"state"),s=>{state=s.val()||{called:[]};renderPlayer();});
       onValue(roomRef(currentRoom,`players/${uid}`),s=>{const p=s.val();if(p){cardsForPlayer=p.cards||[];playerClaims=p.claims||[];renderPlayer();}});
       cardsForPlayer=previous.cards||[];playerClaims=previous.claims||[];renderPlayer();button.textContent="Ya estás en la sala";
