@@ -783,7 +783,8 @@ async function openAdmin(){
       setTimeout(()=>assignments.style.boxShadow="",1800);
     }
   };
-  onValue(roomRef(currentRoom,"state"),snap=>{state=snap.val()||{called:[]};if(state.autoDraw?.active!==true&&autoTimer)stopAuto(false);const autoBtn=$("auto");if(autoBtn)autoBtn.textContent=state.autoDraw?.active===true?"⏸ Pausar automático":"▶ Automático";renderAdmin();});
+  onValue(roomRef(currentRoom,"state"),snap=>{state=snap.val()||{called:[]};renderAdmin();});
+  onValue(roomRef(currentRoom,"state/autoDraw"),snap=>{state.autoDraw=snap.val()||{active:false};if(state.autoDraw.active!==true&&autoTimer)stopAuto(false);const autoBtn=$("auto");if(autoBtn)autoBtn.textContent=state.autoDraw.active===true?"⏸ Pausar automático":"▶ Automático";});
   onValue(roomRef(currentRoom,"players"),snap=>{
     const nextPlayers=snap.val()||{};
     const pendingNow=new Set(Object.entries(nextPlayers).filter(([,p])=>!Array.isArray(p.cards)||p.cards.length===0).map(([id])=>id));
@@ -879,7 +880,11 @@ function hasPendingBingoClaims(){
 }
 async function toggleAuto(){
   if(!isAdmin||!currentRoom)return;
-  if(state.autoDraw?.active===true){try{await update(roomRef(currentRoom,"state/autoDraw"),{active:false,stoppedAt:Date.now()});stopAuto(false);}catch(e){alert("No se pudo detener el automático en todos los paneles: "+e.message);}return;}
+  let remoteAutoDraw;
+  try{const remoteSnap=await get(roomRef(currentRoom,"state/autoDraw"));remoteAutoDraw=remoteSnap.val()||{active:false};}
+  catch(e){alert("No se pudo consultar el estado del automático: "+e.message);return;}
+  state.autoDraw=remoteAutoDraw;
+  if(remoteAutoDraw.active===true){try{await update(roomRef(currentRoom,"state/autoDraw"),{active:false,stoppedAt:Date.now()});stopAuto(false);}catch(e){alert("No se pudo detener el automático en todos los paneles: "+e.message);}return;}
   if(!databaseConnected){stopAuto();alert("No hay conexión con Firebase. Espera a que se restablezca antes de iniciar el sorteo.");return;}
   if(hasPendingBingoClaims()){
     stopAuto();
