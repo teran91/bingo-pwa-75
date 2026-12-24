@@ -783,7 +783,7 @@ async function openAdmin(){
       setTimeout(()=>assignments.style.boxShadow="",1800);
     }
   };
-  onValue(roomRef(currentRoom,"state"),snap=>{state=snap.val()||{called:[]};renderAdmin();});
+  onValue(roomRef(currentRoom,"state"),snap=>{state=snap.val()||{called:[]};if(state.autoDraw?.active!==true&&autoTimer)stopAuto(false);const autoBtn=$("auto");if(autoBtn)autoBtn.textContent=state.autoDraw?.active===true?"⏸ Pausar automático":"▶ Automático";renderAdmin();});
   onValue(roomRef(currentRoom,"players"),snap=>{
     const nextPlayers=snap.val()||{};
     const pendingNow=new Set(Object.entries(nextPlayers).filter(([,p])=>!Array.isArray(p.cards)||p.cards.length===0).map(([id])=>id));
@@ -868,7 +868,7 @@ async function openAdmin(){
     await update(roomRef(currentRoom,"state"),{called:[],history:[],game:gameNumber+1,mode:resetMode,binguitos:{...binguitoConfig,currentIndex:0,status:"inactive",winnerClaimId:null},juegoLibre:{...(state.juegoLibre||{}),status:"inactive",pattern:[],name:""},displayMode:"intro",introAt:Date.now(),updatedAt:Date.now()});
   };
 }
-function stopAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null;}const btn=$("auto");if(btn)btn.textContent="▶ Automático";}
+function stopAuto(sync=true){if(autoTimer){clearInterval(autoTimer);autoTimer=null;}const btn=$("auto");if(btn)btn.textContent="▶ Automático";if(sync&&isAdmin&&currentRoom&&state.autoDraw?.active===true)update(roomRef(currentRoom,"state/autoDraw"),{active:false,stoppedAt:Date.now()}).catch(e=>console.warn("No se pudo sincronizar la pausa del automático:",e));}
 function hasPendingBingoClaims(){
   const game=Number(state.game||1);
   // Pausar el sorteo automático ante cualquier solicitud de premio pendiente,
@@ -877,23 +877,25 @@ function hasPendingBingoClaims(){
     String(claim.status||"pending").trim().toLowerCase()==="pending"&&Number(claim.game||1)===game
   ));
 }
-function toggleAuto(){
+async function toggleAuto(){
   if(!isAdmin||!currentRoom)return;
+  if(state.autoDraw?.active===true){try{await update(roomRef(currentRoom,"state/autoDraw"),{active:false,stoppedAt:Date.now()});stopAuto(false);}catch(e){alert("No se pudo detener el automático en todos los paneles: "+e.message);}return;}
   if(!databaseConnected){stopAuto();alert("No hay conexión con Firebase. Espera a que se restablezca antes de iniciar el sorteo.");return;}
-  if(autoTimer){stopAuto();return;}
   if(hasPendingBingoClaims()){
     stopAuto();
     alert("El sorteo automático está pausado porque hay uno o más reclamos de Cartón Lleno pendientes. Resuelve quién será el ganador final para poder reanudarlo.");
     return;
   }
+  try{await update(roomRef(currentRoom,"state/autoDraw"),{active:true,startedAt:Date.now(),startedBy:uid||"admin"});}catch(e){alert("No se pudo iniciar el automático: "+e.message);return;}
   drawOne();
   if((state.called||[]).length<75){
     autoTimer=setInterval(()=>{
+      if(state.autoDraw?.active!==true){stopAuto(false);return;}
       if(hasPendingBingoClaims()){stopAuto();return;}
       if((state.called||[]).length>=75){stopAuto();return;}
       drawOne();
     },5000);
-    $("auto").textContent="⏸ Pausar automático";
+    const btn=$("auto");if(btn)btn.textContent="⏸ Pausar automático";
   }
 }
 function toggleVoice(){voiceOn=!voiceOn;$("voice").textContent=voiceOn?"🔊 Voz activada":"🔇 Voz desactivada";}
