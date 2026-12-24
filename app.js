@@ -1104,13 +1104,14 @@ function renderPlayer(){
       grid.append(el);
     });
     const mode=state.mode||"Cartón Lleno (Bingo)", game=currentGame;
+    const patternComplete=patternWon(card,called,mode);
     const activeStage=(state.binguitos?.enabled&&state.binguitos?.status==="active")?(state.binguitos.patterns||[])[Number(state.binguitos.currentIndex)||0]:null;
     const claimRecord=playerClaims.find(c=>c.cardId===card.id&&c.mode===mode&&Number(c.game||1)===game&&(!activeStage||c.binguitoStageId===activeStage.id));
     const binguitoClosed=state.binguitos?.enabled&&state.binguitos?.status==="between"&&mode!=="Cartón Lleno (Bingo)";
     const alreadyClaimed=!!claimRecord;
     const claim=document.createElement("button");claim.className="gold claim";
-    claim.textContent=cardWinners.length?"🏆 GANADOR CONFIRMADO":!claimRecord?"Reclamar premio":claimRecord.status==="approved"?"🏆 GANADOR CONFIRMADO":claimRecord.status==="rejected"?"Solicitud rechazada":"Solicitud enviada";
-    claim.disabled=alreadyClaimed||cardWinners.length>0||binguitoClosed;
+    claim.textContent=cardWinners.length?"🏆 GANADOR CONFIRMADO":!claimRecord?(patternComplete?"Reclamar premio":"BINGO EN JUEGO"):claimRecord.status==="approved"?"🏆 GANADOR CONFIRMADO":claimRecord.status==="rejected"?"Solicitud rechazada":"Solicitud enviada";
+    claim.disabled=!patternComplete||alreadyClaimed||cardWinners.length>0||binguitoClosed;
     if(binguitoClosed)claim.textContent="Binguito finalizado";
     claim.onclick=()=>sendClaim(card,false);
     wrap.append(title,lettersEl,grid);
