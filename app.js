@@ -886,7 +886,7 @@ async function toggleAuto(){
     alert("El sorteo automático está pausado porque hay uno o más reclamos de Cartón Lleno pendientes. Resuelve quién será el ganador final para poder reanudarlo.");
     return;
   }
-  try{await update(roomRef(currentRoom,"state/autoDraw"),{active:true,startedAt:Date.now(),startedBy:uid||"admin"});}catch(e){alert("No se pudo iniciar el automático: "+e.message);return;}
+  try{await update(roomRef(currentRoom,"state/autoDraw"),{active:true,startedAt:Date.now(),startedBy:uid||"admin"});state.autoDraw={...(state.autoDraw||{}),active:true};}catch(e){alert("No se pudo iniciar el automático: "+e.message);return;}
   drawOne();
   if((state.called||[]).length<75){
     autoTimer=setInterval(()=>{
