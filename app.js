@@ -973,10 +973,20 @@ function winningPatternIndices(card,mode){
   if(mode==="Marco / Orilla")return [0,1,2,3,4,5,9,10,14,15,19,20,21,22,23,24];
   return [];
 }
+function renderPlayerReviewState(reviewActive,isClaimant,isWinner){
+  let overlay=document.getElementById("playerReviewWaiting");
+  if(!reviewActive||isClaimant||isWinner){overlay?.remove();return;}
+  if(!overlay){
+    ensurePlayerWinnerStyles();
+    overlay=document.createElement("section");overlay.id="playerReviewWaiting";overlay.className="player-review-waiting";overlay.setAttribute("role","status");
+    overlay.innerHTML='<div class="player-review-waiting-card"><div class="player-review-waiting-icon">⏳</div><div class="player-review-waiting-kicker">BINGO 75 · ATENCIÓN</div><h1>ESTAMOS DEFINIENDO AL GANADOR</h1><p>Un cartón completó la modalidad y el administrador está realizando la revisión.</p><strong>Por favor, mantente a la espera.</strong><div class="player-review-spinner"></div></div>';
+    document.body.append(overlay);
+  }
+}
 function ensurePlayerWinnerStyles(){
   if(document.getElementById("playerWinnerHighlightStyles"))return;
   const style=document.createElement("style");style.id="playerWinnerHighlightStyles";
-  style.textContent=`.bcard.player-winner-card{position:relative;border:3px solid #facc15!important;box-shadow:0 0 0 5px #facc1533,0 0 30px #f59e0b99,0 16px 38px #0009!important;animation:playerWinnerCardGlow 1.8s ease-in-out infinite alternate}.player-winner-ribbon{display:block;margin:8px 0;padding:9px 12px;border:1px solid #fde68a;border-radius:10px;background:linear-gradient(110deg,#854d0e,#422006);color:#fff7cc;text-align:center;font-weight:1000;letter-spacing:.04em}.bcard .num.winning-pattern{position:relative;z-index:1;background:linear-gradient(145deg,#fef08a,#facc15 55%,#d97706)!important;color:#422006!important;border:2px solid #fff7ae!important;box-shadow:inset 0 0 0 2px #f59e0b66,0 0 14px #facc15aa!important;transform:scale(1.035)}.bcard .num.winning-pattern.free{background:linear-gradient(145deg,#fde68a,#f59e0b)!important;color:#422006!important}.bcard .num.winning-pattern:after{content:"✓";position:absolute;top:2px;right:5px;font-size:.7em;color:#422006}@keyframes playerWinnerCardGlow{from{filter:brightness(1)}to{filter:brightness(1.12);box-shadow:0 0 0 6px #facc1544,0 0 38px #f59e0bcc,0 16px 38px #0009!important}}@media(prefers-reduced-motion:reduce){.bcard.player-winner-card{animation:none!important}}`;
+  style.textContent=`.player-review-waiting{position:fixed;inset:0;z-index:2147482500;display:flex;align-items:center;justify-content:center;padding:18px;background:radial-gradient(ellipse at 50% 20%,#1e4777,#0b1b39 62%,#020817);color:#fff;text-align:center}.player-review-waiting-card{width:min(680px,96vw);padding:clamp(22px,5vw,48px) 18px;border:3px solid #facc15;border-radius:24px;background:linear-gradient(145deg,#102b50,#071426);box-shadow:0 0 42px #facc1544,0 20px 55px #0008}.player-review-waiting-icon{font-size:clamp(2.5rem,8vw,4.5rem)}.player-review-waiting-kicker{margin-top:8px;color:#fde68a;font-weight:900;letter-spacing:.12em}.player-review-waiting h1{margin:14px 0;color:#fde68a;font-size:clamp(1.65rem,5vw,3rem);line-height:1.12}.player-review-waiting p{color:#dbeafe;font-size:clamp(1rem,2.5vw,1.25rem);line-height:1.5}.player-review-waiting strong{display:block;margin-top:18px;color:#fff;font-size:1.1rem}.player-review-spinner{width:34px;height:34px;margin:22px auto 0;border:4px solid #ffffff35;border-top-color:#facc15;border-radius:50%;animation:playerReviewSpin .85s linear infinite}@keyframes playerReviewSpin{to{transform:rotate(360deg)}}.player-review-banner{margin:0 0 16px;padding:18px 14px;text-align:center;border:2px solid #facc15;border-radius:18px;background:linear-gradient(145deg,#713f12,#422006);color:#fff7cc;box-shadow:0 0 22px #f59e0b55}.player-review-banner-icon{font-size:2.2rem}.player-review-banner strong{display:block;color:#fde68a;font-size:1.05rem}.player-review-banner h2{margin:7px 0;font-size:clamp(1.3rem,4vw,2rem)}.player-review-banner p{margin:6px 0 0;color:#fff7cc}.bcard.player-pending-card{border:3px solid #facc15!important;box-shadow:0 0 0 4px #facc1530,0 0 24px #f59e0b77!important}.player-pending-ribbon{display:block;margin:8px 0;padding:9px 12px;border:1px solid #fde68a;border-radius:10px;background:linear-gradient(110deg,#713f12,#422006);color:#fff7cc;text-align:center;font-weight:1000;letter-spacing:.03em}.bcard.player-winner-card{position:relative;border:3px solid #facc15!important;box-shadow:0 0 0 5px #facc1533,0 0 30px #f59e0b99,0 16px 38px #0009!important;animation:playerWinnerCardGlow 1.8s ease-in-out infinite alternate}.player-winner-ribbon{display:block;margin:8px 0;padding:9px 12px;border:1px solid #fde68a;border-radius:10px;background:linear-gradient(110deg,#854d0e,#422006);color:#fff7cc;text-align:center;font-weight:1000;letter-spacing:.04em}.bcard .num.winning-pattern{position:relative;z-index:1;background:linear-gradient(145deg,#fef08a,#facc15 55%,#d97706)!important;color:#422006!important;border:2px solid #fff7ae!important;box-shadow:inset 0 0 0 2px #f59e0b66,0 0 14px #facc15aa!important;transform:scale(1.035)}.bcard .num.winning-pattern.free{background:linear-gradient(145deg,#fde68a,#f59e0b)!important;color:#422006!important}.bcard .num.winning-pattern:after{content:"✓";position:absolute;top:2px;right:5px;font-size:.7em;color:#422006}@keyframes playerWinnerCardGlow{from{filter:brightness(1)}to{filter:brightness(1.12);box-shadow:0 0 0 6px #facc1544,0 0 38px #f59e0bcc,0 16px 38px #0009!important}}@media(prefers-reduced-motion:reduce){.bcard.player-winner-card{animation:none!important}}`;
   document.head.append(style);
 }
 function startPlayerPresence(){
@@ -1061,12 +1071,23 @@ function renderPlayer(){
   $("playerHistory").innerHTML=called.slice(-10).reverse().map(n=>`<span class="chip">${ballLabel(n)}</span>`).join("");
   const area=$("myCards");area.innerHTML="";
   const currentGame=Number(state.game||1),confirmedWinners=(Array.isArray(state.winners)?state.winners:[]).filter(w=>String(w.playerId||"")===String(uid)&&Number(w.game||1)===currentGame);
+  const pendingOwnClaims=playerClaims.filter(c=>String(c.status||"pending").toLowerCase()==="pending"&&Number(c.game||1)===currentGame);
+  const reviewActive=!!state.claimReview?.active;
+  const ownWinner=confirmedWinners.length>0;
+  renderPlayerReviewState(reviewActive,pendingOwnClaims.length>0,ownWinner);
+  if(reviewActive&&pendingOwnClaims.length){
+    const banner=document.createElement("section");banner.className="player-review-banner";
+    banner.innerHTML='<div class="player-review-banner-icon">🔎</div><strong>¡COMPLETASTE LA MODALIDAD!</strong><h2>TU CARTÓN ESTÁ EN REVISIÓN</h2><p>Mantén tu cartón visible. El administrador está comprobando los números sorteados.</p>';
+    area.append(banner);
+  }
   cardsForPlayer.forEach((card,index)=>{
     const cardWinners=confirmedWinners.filter(w=>String(w.cardId)===String(card.id));
+    const pendingCardClaim=pendingOwnClaims.find(c=>String(c.cardId)===String(card.id));
     const winner=cardWinners[0]||null;
-    const winningCells=new Set(cardWinners.flatMap(w=>winningPatternIndices(card,w.mode)));
+    const winningCells=new Set([...cardWinners.flatMap(w=>winningPatternIndices(card,w.mode)),...(pendingCardClaim?winningPatternIndices(card,pendingCardClaim.mode):[])]);
+    if(cardWinners.length||pendingCardClaim)ensurePlayerWinnerStyles();
     if(cardWinners.length)ensurePlayerWinnerStyles();
-    const wrap=document.createElement("article");wrap.className="bcard"+(cardWinners.length?" player-winner-card":"");
+    const wrap=document.createElement("article");wrap.className="bcard"+(cardWinners.length?" player-winner-card":pendingCardClaim?" player-pending-card":"");
     const title=document.createElement("div");title.innerHTML=`<b>Cartón ${index+1}</b> <span style="float:right;color:#64748b">N.º ${card.id}</span>`;
     const lettersEl=document.createElement("div");lettersEl.className="btitle";lettersEl.innerHTML=letters.map(x=>`<span>${x}</span>`).join("");
     const grid=document.createElement("div");grid.className="numbers";
@@ -1085,7 +1106,7 @@ function renderPlayer(){
     if(binguitoClosed)claim.textContent="Binguito finalizado";
     claim.onclick=()=>sendClaim(card,false);
     wrap.append(title,lettersEl,grid);
-    if(cardWinners.length){const ribbon=document.createElement("div");ribbon.className="player-winner-ribbon";ribbon.textContent="🏆 CARTÓN GANADOR · "+[...new Set(cardWinners.map(w=>w.mode||"Premio"))].join(" · ");wrap.append(ribbon);}
+    if(cardWinners.length){const ribbon=document.createElement("div");ribbon.className="player-winner-ribbon";ribbon.textContent="🏆 CARTÓN GANADOR · "+[...new Set(cardWinners.map(w=>w.mode||"Premio"))].join(" · ");wrap.append(ribbon);}else if(pendingCardClaim){const ribbon=document.createElement("div");ribbon.className="player-pending-ribbon";ribbon.textContent="🔎 BINGO EN REVISIÓN · "+(pendingCardClaim.mode||"Premio");wrap.append(ribbon);}
     wrap.append(claim);area.append(wrap);
     if(!alreadyClaimed&&!cardWinners.length&&patternWon(card,called,mode))sendClaim(card,true).catch(e=>console.error("No se pudo enviar el reclamo automático:",e));
   });
