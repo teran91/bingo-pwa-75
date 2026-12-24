@@ -1271,6 +1271,9 @@ async function boot(){
       }else{
         if(role==="admin"){location.replace(`./${adminPageFile}${location.search}`);return;}
         if(roomFromUrl && role!=="admin"){
+          // Los jugadores nunca deben compartir la identidad de una cuenta de administrador.
+          // Si hay una sesión con correo, se cierra y se crea una sesión anónima propia del dispositivo.
+          if(user && !user.isAnonymous){await signOut(auth);return;}
           if(!user){await signInAnonymously(auth);return;}
           await joinAsPlayer();
         }else show("home");
