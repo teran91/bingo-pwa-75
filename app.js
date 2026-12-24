@@ -1259,6 +1259,8 @@ async function adminLogin(){
 async function boot(){
   if(!configured){show("home");statusHome("Antes de jugar online, configura Firebase en firebase-config.js y publica el proyecto en un hosting HTTPS. Revisa el archivo LEEME.");return;}
   app=initializeApp(firebaseConfig);auth=getAuth(app);db=getDatabase(app);
+  // La autenticación de jugadores usa otra instancia Firebase para no compartir sesión con el panel admin.
+  if(!isAdminPage&&roomFromUrl){const playerApp=initializeApp(firebaseConfig,"bingo-player-auth");auth=getAuth(playerApp);}
   onValue(ref(db,".info/connected"),snap=>updateDatabaseConnection(snap.val()===true));
   onAuthStateChanged(auth,async user=>{
     uid=user?.uid||null;
@@ -1271,10 +1273,8 @@ async function boot(){
       }else{
         if(role==="admin"){location.replace(`./${adminPageFile}${location.search}`);return;}
         if(roomFromUrl && role!=="admin"){
-          // Los jugadores nunca deben compartir la identidad de una cuenta de administrador.
-          // Si hay una sesión con correo, se cierra y se crea una sesión anónima propia del dispositivo.
-          if(user && !user.isAnonymous){await signOut(auth);return;}
-          if(!user){await signInAnonymously(auth);return;}
+          // Esta sesión pertenece exclusivamente a la instancia de autenticación de jugadores.
+          if(!user || !user.isAnonymous){if(user)await signOut(auth);await signInAnonymously(auth);return;}
           await joinAsPlayer();
         }else show("home");
       }
