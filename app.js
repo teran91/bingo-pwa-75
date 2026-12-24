@@ -312,7 +312,7 @@ function showClaimCard(playerId,cardId,claim){
       #claimCardReviewModal .review-bingo-head span{display:grid;place-items:center;padding:8px 2px;border-radius:9px;background:linear-gradient(145deg,#2563eb,#1e3a8a);color:#fff;font-size:clamp(1.1rem,5vw,1.55rem);font-weight:1000}
       #claimCardReviewModal .review-bingo-grid{margin-top:7px}
       #claimCardReviewModal .review-bingo-cell{aspect-ratio:1;display:grid;place-items:center;border:2px solid #ffffff18;border-radius:10px;background:#e2e8f0;color:#0f172a;font-size:clamp(1rem,4vw,1.35rem);font-weight:1000}
-      #claimCardReviewModal .review-bingo-cell.called{background:linear-gradient(145deg,#fde047,#f59e0b 60%,#ea5808);border-color:#fff2a8;box-shadow:0 0 12px #facc1580}
+      #claimCardReviewModal .review-bingo-cell.called{background:linear-gradient(145deg,#fde047,#f59e0b 60%,#ea5808);border-color:#fff2a8;box-shadow:0 0 12px #facc1580}#claimCardReviewModal .review-bingo-cell.winning{background:linear-gradient(145deg,#fef08a,#facc15 55%,#d97706);border:3px solid #fff7ae;box-shadow:0 0 0 2px #f59e0b66,0 0 16px #facc15aa;color:#422006}
       #claimCardReviewModal .review-bingo-cell.free{background:#1d4ed8;color:#fff;border-color:#facc15;font-size:clamp(.62rem,2.8vw,.8rem)}
       #claimCardReviewModal .review-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px;color:#dbeafe;font-size:.85rem}
       #claimCardReviewModal .review-dot{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px;margin-right:5px}
@@ -335,6 +335,7 @@ function showClaimCard(playerId,cardId,claim){
     modal._closeReview=close;
   }
   const called=new Set(state.called||[]);
+  const winningIndices=new Set(winningPatternIndices(card,claim?.mode||state.mode||"Cartón Lleno (Bingo)"));
   const grid=modal.querySelector("#claimCardReviewGrid");
   grid.innerHTML="";
   let marked=0,total=0;
@@ -342,7 +343,7 @@ function showClaimCard(playerId,cardId,claim){
     const cell=document.createElement("div");
     const free=Number(number)===0;
     const hit=!free&&called.has(Number(number));
-    cell.className="review-bingo-cell"+(free?" free":hit?" called":"");
+    cell.className="review-bingo-cell"+(free?" free":hit?" called":"")+(winningIndices.has(rowIndex*5+colIndex)?" winning":"");
     cell.textContent=free?"LIBRE":String(number);
     cell.title=free?"Casilla libre":hit?"Número sorteado":"Número aún no sorteado";
     if(hit)marked++;
