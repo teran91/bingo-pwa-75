@@ -1268,7 +1268,7 @@ async function boot(){
   if(!configured){show("home");statusHome("Antes de jugar online, configura Firebase en firebase-config.js y publica el proyecto en un hosting HTTPS. Revisa el archivo LEEME.");return;}
   app=initializeApp(firebaseConfig);auth=getAuth(app);db=getDatabase(app);
   // La autenticación de jugadores usa otra instancia Firebase para no compartir sesión con el panel admin.
-  if(!isAdminPage&&roomFromUrl){const playerApp=initializeApp(firebaseConfig,"bingo-player-auth");auth=getAuth(playerApp);await setPersistence(auth,browserSessionPersistence);}
+  if(!isAdminPage&&roomFromUrl){const playerApp=initializeApp(firebaseConfig,"bingo-player-auth");auth=getAuth(playerApp);db=getDatabase(playerApp);await setPersistence(auth,browserSessionPersistence);}
   onValue(ref(db,".info/connected"),snap=>updateDatabaseConnection(snap.val()===true));
   onAuthStateChanged(auth,async user=>{
     uid=user?.uid||null;
