@@ -1078,7 +1078,7 @@ function renderPlayer(){
   renderFreeGamePlayerNotice();
   $("playerHistory").innerHTML=called.slice(-10).reverse().map(n=>`<span class="chip">${ballLabel(n)}</span>`).join("");
   const area=$("myCards");area.innerHTML="";
-  const currentGame=Number(state.game||1),confirmedWinners=(Array.isArray(state.winners)?state.winners:[]).filter(w=>String(w.playerId||"")===String(uid)&&Number(w.game||1)===currentGame);
+  const currentGame=Number(state.game||1),currentMode=state.mode||"Cartón Lleno (Bingo)",confirmedWinners=(Array.isArray(state.winners)?state.winners:[]).filter(w=>String(w.playerId||"")===String(uid)&&Number(w.game||1)===currentGame&&String(w.mode||"")===currentMode);
   const pendingOwnClaims=playerClaims.filter(c=>String(c.status||"pending").toLowerCase()==="pending"&&Number(c.game||1)===currentGame);
   const reviewActive=!!state.claimReview?.active;
   const ownWinner=confirmedWinners.length>0;
