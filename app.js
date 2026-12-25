@@ -1247,7 +1247,44 @@ async function joinAsPlayer(){
       $("playerStatus").textContent=databaseConnected?"Conectado":"Sin conexión · reconectando…";
       cardsForPlayer=previous.cards||[];playerClaims=previous.claims||[];
       addPlayerNotification("¡Ya estás en la sala!","Te has conectado correctamente. Espera tus cartones y disfruta del Bingo.");
-      let playerCelebrationSnapshotReady=false,lastPlayerCelebrationId=null,previousPlayerGame=null,lastPlayerReviewId=null;onValue(roomRef(currentRoom,"state"),s=>{state=s.val()||{called:[]};const currentGame=Number(state.game||1);if(previousPlayerGame!==null&&currentGame!==previousPlayerGame){showPlayerNewGameIntro(currentGame);}previousPlayerGame=currentGame;const celebration=state.celebration;if(!playerCelebrationSnapshotReady){lastPlayerCelebrationId=celebration?.id||null;playerCelebrationSnapshotReady=true;}else if(celebration?.id&&celebration.id!==lastPlayerCelebrationId&&celebration.type==="bingo"&&Number(celebration.game||1)===Number(state.game||1)){lastPlayerCelebrationId=celebration.id;addPlayerNotification("¡ATENCIÓN! ¡BINGO!","Se ha anunciado un Bingo. Todos los jugadores deben esperar las instrucciones del administrador para continuar.",{big:true});}const review=state.claimReview||{};if(review.active&&review.id&&review.id!==lastPlayerReviewId){lastPlayerReviewId=review.id;addPlayerNotification("GANADOR EN REVISIÓN","El administrador está revisando el cartón. Todos los jugadores deben esperar la confirmación oficial antes de continuar.",{big:true});}else if(!review.active){lastPlayerReviewId=null;}renderPlayer();});
+      function showPlayerLiveRoulette(event){
+  if(!event?.id||!Array.isArray(event.names)||!event.names.length)return;
+  const age=Math.max(0,Date.now()-Number(event.at||Date.now())),duration=Number(event.duration||4500);
+  if(age>duration+12000)return;
+  let style=document.getElementById("playerLiveRouletteStyles");
+  if(!style){style=document.createElement("style");style.id="playerLiveRouletteStyles";style.textContent=`
+    #playerLiveRoulette{position:fixed;inset:0;z-index:2147482600;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(2,8,23,.96);color:#fff;text-align:center}
+    #playerLiveRoulette.show{display:flex;animation:playerRouletteIn .35s ease-out}
+    #playerLiveRoulette .live-card{width:min(680px,96vw);max-height:94vh;overflow:auto;padding:clamp(18px,4vw,30px);border:3px solid #facc15;border-radius:24px;background:radial-gradient(circle at 50% 0%,#1e4777,#0b1b39 65%,#020817);box-shadow:0 0 38px #f59e0b66}
+    #playerLiveRoulette .live-title{font-size:clamp(1.25rem,4vw,2rem);font-weight:1000;color:#fde68a;margin-bottom:16px}
+    #playerLiveRoulette .wheel-wrap{position:relative;width:min(72vw, min(48vh,390px));aspect-ratio:1;margin:0 auto 14px}
+    #playerLiveRoulette .pointer{position:absolute;z-index:2;top:-8px;left:50%;transform:translateX(-50%);border-left:16px solid transparent;border-right:16px solid transparent;border-top:30px solid #fde047;filter:drop-shadow(0 4px 6px #000)}
+    #playerLiveRoulette canvas{width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 5px #f59e0b,0 0 28px #000b;transform:rotate(0rad)}
+    #playerLiveRoulette .names{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin:12px auto;color:#e2e8f0;font-size:clamp(.8rem,2.5vw,1rem)}
+    #playerLiveRoulette .name{padding:6px 11px;border:1px solid #a78bfa66;border-radius:999px;background:#312e8144}
+    #playerLiveRoulette .result{font-size:clamp(1.7rem,6vw,2.8rem);font-weight:1000;color:#fde047;text-shadow:0 0 20px #f59e0b99;margin-top:14px}
+    #playerLiveRoulette .result.hidden{display:none}
+    @keyframes playerRouletteIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+  `;document.head.append(style);}
+  let overlay=document.getElementById("playerLiveRoulette");
+  if(!overlay){overlay=document.createElement("div");overlay.id="playerLiveRoulette";overlay.innerHTML='<div class="live-card"><div class="live-title">🎡 RULETA DE DESEMPATE</div><div class="wheel-wrap"><div class="pointer"></div><canvas width="600" height="600"></canvas></div><div class="names"></div><div class="result hidden"></div><p>Esperen el resultado de la selección.</p></div>';document.body.append(overlay);}
+  const canvas=overlay.querySelector("canvas"),ctx=canvas.getContext("2d"),cx=300,cy=300,r=292,names=event.names;
+  const colors=["#2563eb","#e11d48","#16a34a","#d97706","#7c3aed","#0891b2","#db2777","#65a30d"],arc=Math.PI*2/names.length;
+  ctx.clearRect(0,0,600,600);
+  names.forEach((name,i)=>{const start=-Math.PI/2+i*arc,end=start+arc;ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,start,end);ctx.closePath();ctx.fillStyle=colors[i%colors.length];ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=3;ctx.stroke();ctx.save();ctx.translate(cx,cy);ctx.rotate(start+arc/2);ctx.textAlign="right";ctx.fillStyle="#fff";ctx.font="bold 23px system-ui";const label=String(name).length>22?String(name).slice(0,21)+"…":String(name);ctx.fillText(label,r-22,8);ctx.restore();});
+  ctx.beginPath();ctx.arc(cx,cy,34,0,Math.PI*2);ctx.fillStyle="#facc15";ctx.fill();ctx.lineWidth=4;ctx.strokeStyle="#111827";ctx.stroke();
+  overlay.querySelector(".names").innerHTML=names.map(name=>'<span class="name">'+escapeHtml(name)+'</span>').join("");
+  const result=overlay.querySelector(".result");result.classList.add("hidden");result.textContent="";overlay.classList.add("show");
+  canvas.style.transition="none";canvas.style.transform="rotate(0rad)";void canvas.offsetWidth;
+  const remaining=Math.max(0,duration-age);
+  if(remaining>0){canvas.style.transition="transform "+remaining+"ms cubic-bezier(.12,.78,.12,1)";canvas.style.transform="rotate("+Number(event.rotation||0)+"rad)";}else canvas.style.transform="rotate("+Number(event.rotation||0)+"rad)";
+  if(window.playerRouletteResultTimer)clearTimeout(window.playerRouletteResultTimer);
+  if(window.playerRouletteHideTimer)clearTimeout(window.playerRouletteHideTimer);
+  const reveal=()=>{result.textContent="🏆 ¡GANADOR: "+String(event.winner||"")+"!";result.classList.remove("hidden");window.playerRouletteHideTimer=setTimeout(()=>overlay.classList.remove("show"),12000);};
+  if(remaining>0)window.playerRouletteResultTimer=setTimeout(reveal,remaining+150);else reveal();
+}
+
+let playerCelebrationSnapshotReady=false,lastPlayerCelebrationId=null,previousPlayerGame=null,lastPlayerReviewId=null,lastPlayerRouletteId=null;onValue(roomRef(currentRoom,"state"),s=>{state=s.val()||{called:[]};const roulette=state.roulette;if(roulette?.id&&roulette.id!==lastPlayerRouletteId){lastPlayerRouletteId=roulette.id;showPlayerLiveRoulette(roulette);}const currentGame=Number(state.game||1);if(previousPlayerGame!==null&&currentGame!==previousPlayerGame){showPlayerNewGameIntro(currentGame);}previousPlayerGame=currentGame;const celebration=state.celebration;if(!playerCelebrationSnapshotReady){lastPlayerCelebrationId=celebration?.id||null;playerCelebrationSnapshotReady=true;}else if(celebration?.id&&celebration.id!==lastPlayerCelebrationId&&celebration.type==="bingo"&&Number(celebration.game||1)===Number(state.game||1)){lastPlayerCelebrationId=celebration.id;addPlayerNotification("¡ATENCIÓN! ¡BINGO!","Se ha anunciado un Bingo. Todos los jugadores deben esperar las instrucciones del administrador para continuar.",{big:true});}const review=state.claimReview||{};if(review.active&&review.id&&review.id!==lastPlayerReviewId){lastPlayerReviewId=review.id;addPlayerNotification("GANADOR EN REVISIÓN","El administrador está revisando el cartón. Todos los jugadores deben esperar la confirmación oficial antes de continuar.",{big:true});}else if(!review.active){lastPlayerReviewId=null;}renderPlayer();});
       onValue(roomRef(currentRoom,"players/"+uid),s=>{
         const p=s.val();if(!p)return;
         const oldCards=cardsForPlayer.length,oldClaims=playerClaims;
