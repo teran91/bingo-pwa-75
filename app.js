@@ -408,13 +408,20 @@ function renderClaims(){
     ensureBingoNoticeStyles();
     const first=resolutionClaims[0],playerName=first.p.name||"Jugador";
     if(!bingoNotice){bingoNotice=document.createElement("div");bingoNotice.id="bingoWinNotice";bingoNotice.className="bingo-win-notice";document.body.append(bingoNotice);}
-    // Asegurar que el aviso esté visible por encima de los paneles, en PC y móvil.
-    bingoNotice.classList.remove("is-minimized");
-    bingoNotice.style.setProperty("display","block","important");
+    // Mantener oculto el aviso mientras se revisa el cartón en el panel móvil.
+    const reviewModalOpen=document.getElementById("claimCardReviewModal")?.classList.contains("show");
     bingoNotice.style.setProperty("position","fixed","important");
     bingoNotice.style.setProperty("z-index","2147483000","important");
-    const restoreButton=$("bingoWinRestore");
-    if(restoreButton)restoreButton.remove();
+    if(reviewModalOpen&&window.innerWidth<=760){
+      bingoNotice.classList.add("is-minimized");
+      bingoNotice.style.setProperty("display","none","important");
+      minimizeBingoNotice();
+    }else{
+      bingoNotice.classList.remove("is-minimized");
+      bingoNotice.style.setProperty("display","block","important");
+      const restoreButton=$("bingoWinRestore");
+      if(restoreButton)restoreButton.remove();
+    }
     const namesSummary=resolutionClaims.slice(0,5).map(x=>escapeHtml(x.p.name||"Jugador")+" · Cartón "+escapeHtml(x.c.cardId||"")).join("<br>");
     const freshClaims=resolutionClaims.filter(({c})=>!c.continuedAt);
     const freeMode=normalizeClaimMode(first.c.mode)==="juego libre";
