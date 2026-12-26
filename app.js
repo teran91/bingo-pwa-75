@@ -190,7 +190,7 @@ function renderParticipantAssignments(){
       notice.classList.remove("hidden");
       notice.style.setProperty("display","block","important");
       notice.style.setProperty("position","fixed","important");
-      notice.style.setProperty("z-index","2147482999","important");
+      notice.style.setProperty("z-index","10010","important");
       notice.style.setProperty("left",window.innerWidth<=600?"8px":"auto","important");
       notice.style.setProperty("right",window.innerWidth<=600?"8px":"16px","important");
       notice.style.setProperty("width",window.innerWidth<=600?"calc(100vw - 16px)":"min(520px,calc(100vw - 32px))","important");
@@ -250,7 +250,7 @@ function minimizeBingoNotice(){
   let restore=$("bingoWinRestore");
   if(!restore){
     restore=document.createElement("button");
-    restore.type="button";restore.id="bingoWinRestore";restore.className="bingo-win-restore";
+    restore.type="button";restore.id="bingoWinRestore";restore.className="bingo-win-restore";restore.style.zIndex="10030";
     restore.textContent="🏆 Ganador pendiente · Mostrar aviso";
     restore.onclick=()=>{notice.classList.remove("is-minimized");restore.hidden=true;};
     document.body.append(restore);
@@ -420,7 +420,7 @@ function renderClaims(){
     // Mantener oculto el aviso mientras se revisa el cartón en el panel móvil.
     const reviewModalOpen=document.getElementById("claimCardReviewModal")?.classList.contains("show");
     bingoNotice.style.setProperty("position","fixed","important");
-    bingoNotice.style.setProperty("z-index","2147483000","important");
+    bingoNotice.style.setProperty("z-index","10020","important");
     if(reviewModalOpen&&window.innerWidth<=760){
       bingoNotice.classList.add("is-minimized");
       bingoNotice.style.setProperty("display","none","important");
