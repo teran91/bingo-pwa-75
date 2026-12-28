@@ -456,34 +456,6 @@ function renderClaims(){
     normalizeClaimMode(c.mode)==="juego libre"&&
     Number(c.game||1)===Number(state.game||1)
   );
-  // La notificación emergente independiente siempre está visible aunque el panel
-  // de solicitudes esté cerrado. Mostrar aquí el acceso al desempate de Juego Libre.
-  const toastActions=winnerToast?.querySelector(".toast-actions");
-  if(toastActions){
-    toastActions.querySelector("#winnerToastFreeRoulette")?.remove();
-    if(freeGameRouletteClaims.length>1){
-      const rouletteAction=document.createElement("button");
-      rouletteAction.type="button";
-      rouletteAction.id="winnerToastFreeRoulette";
-      rouletteAction.textContent="🎡 Ruleta Juego Libre";
-      rouletteAction.style.cssText="background:#7c3aed;color:#fff;border:1px solid #c4b5fd";
-      rouletteAction.addEventListener("click",()=>resolveBingoClaimsWithRoulette(freeGameRouletteClaims));
-      toastActions.append(rouletteAction);
-    }
-  }
-  let freeGameRouletteAction=$("freeGameRouletteAction");
-  if(freeGameRouletteClaims.length>1){
-    if(!freeGameRouletteAction){
-      freeGameRouletteAction=document.createElement("div");
-      freeGameRouletteAction.id="freeGameRouletteAction";
-      freeGameRouletteAction.style.cssText="margin:0 0 12px;padding:12px;border:1px solid #a78bfa;border-radius:12px;background:linear-gradient(110deg,#312e81,#1e1b4b);color:#fff";
-      list.parentElement.insertBefore(freeGameRouletteAction,list);
-    }
-    freeGameRouletteAction.innerHTML="<b>🎯 Varios ganadores de Juego Libre</b><div style='margin:5px 0 10px'>"+freeGameRouletteClaims.length+" solicitudes pendientes para esta partida.</div><button type='button' class='purple' id='freeGameRouletteOpen'>🎡 Agregar ganadores a la ruleta</button>";
-    freeGameRouletteAction.querySelector("#freeGameRouletteOpen").onclick=()=>resolveBingoClaimsWithRoulette(freeGameRouletteClaims);
-  }else if(freeGameRouletteAction){
-    freeGameRouletteAction.remove();
-  }
   // Mantener el aviso mientras exista un reclamo de Bingo o Juego Libre pendiente.
   let bingoNotice=$("bingoWinNotice");
   if(noticeClaims.length){
@@ -509,19 +481,35 @@ function renderClaims(){
     const freeMode=normalizeClaimMode(first.c.mode)==="juego libre";
     const claimCount=noticeClaims.length;
     const continueButton=freshClaims.length?'<button type="button" class="gold" id="continueBingoDraw">▶ Continuar sorteo</button>':"";
-    bingoNotice.innerHTML=`<div class="bingo-win-heading">🏆 ${freeMode?"¡FIGURA DE JUEGO LIBRE COMPLETADA!":"¡ALGUIEN COMPLETÓ EL BINGO!"}</div><div class="bingo-win-detail">${claimCount>1?`<b>Hay ${claimCount} solicitudes pendientes de ${freeMode?"Juego Libre":"Cartón Lleno"}.</b><div style="margin-top:6px">${namesSummary}${claimCount>5?"<br>y más participantes…":""}</div>`:`<b>${escapeHtml(playerName)}</b> · Cartón ${escapeHtml(first.c.cardId||"")}`} · ${escapeHtml(first.c.mode||"")} · Juego #${Number(first.c.game||1)}</div><div class="bingo-win-actions"><button type="button" class="blue" id="viewBingoPlayer">👁 Ver cartón</button>${continueButton}${freeGameRouletteClaims.length>1?'<button type="button" class="purple" id="rouletteFreeGameClaims">🎡 Agregar ganadores a la ruleta</button>':claimCount>1?'<button type="button" class="purple" id="rouletteBingoClaims">🎡 Elegir ganador con ruleta</button>':""}<button type="button" class="primary" id="confirmBingoWinner">🏆 Confirmar ganador</button></div>`;
+    bingoNotice.innerHTML=`<div class="bingo-win-heading">🏆 ${freeMode?"¡FIGURA DE JUEGO LIBRE COMPLETADA!":"¡ALGUIEN COMPLETÓ EL BINGO!"}</div><div class="bingo-win-detail">${claimCount>1?`<b>Hay ${claimCount} solicitudes pendientes de ${freeMode?"Juego Libre":"Cartón Lleno"}.</b><div style="margin-top:6px">${namesSummary}${claimCount>5?"<br>y más participantes…":""}</div>`:`<b>${escapeHtml(playerName)}</b> · Cartón ${escapeHtml(first.c.cardId||"")}`} · ${escapeHtml(first.c.mode||"")} · Juego #${Number(first.c.game||1)}</div><div class="bingo-win-actions"><button type="button" class="blue" id="viewBingoPlayer">👁 Ver cartón</button>${continueButton}${claimCount>1?'<button type="button" class="purple" id="rouletteBingoClaims">🎡 Elegir ganador con ruleta</button>':""}<button type="button" class="primary" id="confirmBingoWinner">🏆 Confirmar ganador</button></div>`;
     bingoNotice.querySelector("#viewBingoPlayer").onclick=()=>{minimizeBingoNotice();showClaimCard(first.id,first.c.cardId,first.c);};
     const continueBtn=bingoNotice.querySelector("#continueBingoDraw");
     if(continueBtn)continueBtn.onclick=async e=>{e.currentTarget.disabled=true;try{await continueBingoClaim(first.id,first.i);}catch(error){alert("No se pudo continuar el sorteo: "+error.message);e.currentTarget.disabled=false;}};
     bingoNotice.querySelector("#confirmBingoWinner").onclick=async e=>{e.currentTarget.disabled=true;try{await reviewClaim(first.id,first.i,"approved");}catch(error){alert("No se pudo confirmar al ganador: "+error.message);e.currentTarget.disabled=false;}};
-    const freeRouletteButton=bingoNotice.querySelector("#rouletteFreeGameClaims");
-    if(freeRouletteButton)freeRouletteButton.onclick=()=>resolveBingoClaimsWithRoulette(freeGameRouletteClaims);
     const rouletteButton=bingoNotice.querySelector("#rouletteBingoClaims");
     if(rouletteButton)rouletteButton.onclick=()=>resolveBingoClaimsWithRoulette(noticeClaims);
   }else if(bingoNotice){bingoNotice.remove();removeBingoRestore();}
 
   if(!entries.length){list.innerHTML='<p class="muted">Aún no hay solicitudes.</p>';return;}
   list.innerHTML="";
+  if(freeGameRouletteClaims.length>1){
+    const rouletteNotice=document.createElement("div");
+    rouletteNotice.id="freeGameRouletteAction";
+    rouletteNotice.className="notice";
+    rouletteNotice.style.cssText="margin:0 0 12px;padding:12px;border:1px solid #a78bfa;border-radius:12px;background:linear-gradient(110deg,#312e81,#1e1b4b);color:#fff";
+    const rouletteTitle=document.createElement("b");
+    rouletteTitle.textContent="🎯 Varios ganadores de Juego Libre";
+    const rouletteDetail=document.createElement("div");
+    rouletteDetail.style.margin="5px 0 10px";
+    rouletteDetail.textContent=freeGameRouletteClaims.length+" solicitudes pendientes para esta partida.";
+    const rouletteButton=document.createElement("button");
+    rouletteButton.type="button";
+    rouletteButton.className="purple";
+    rouletteButton.textContent="🎡 Agregar ganadores a la ruleta";
+    rouletteButton.addEventListener("click",()=>resolveBingoClaimsWithRoulette(freeGameRouletteClaims));
+    rouletteNotice.append(rouletteTitle,rouletteDetail,rouletteButton);
+    list.append(rouletteNotice);
+  }
   entries.forEach(({id,p,c,i})=>{
     const row=document.createElement("div");row.className="item";row.id=`claim-${id}-${i}`;
     const isFullCard=c.mode==="Cartón Lleno (Bingo)";
