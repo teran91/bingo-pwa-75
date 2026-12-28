@@ -378,11 +378,49 @@ function renderClaims(){
     const mode=normalizeClaimMode(c.mode);
     return mode.includes("bingo")||mode.includes("carton lleno");
   });
-  // El aviso flotante independiente de ganador fue retirado por solicitud del administrador.
-  document.getElementById("winnerClaimToast")?.remove();
-  // Publicar el estado de revisión para que la pantalla pública y todos los jugadores
-  // sepan cuándo hay una solicitud pendiente, sin mostrar un aviso flotante al administrador.
+  // Identificador estable para no repetir la notificación en cada actualización de Firebase.
   const reviewId=resolutionClaims.map(({id,c})=>id+":"+String(c.claimId||c.cardId||"")+":"+Number(c.game||1)+":"+String(c.mode||"")).sort().join("|");
+  // Notificación emergente independiente para el administrador (PC y móvil).
+  // Se mantiene en la capa de avisos; la ventana de revisión conserva su z-index superior.
+  let winnerToast=document.getElementById("winnerClaimToast");
+  if(reviewActive){
+    if(!document.getElementById("winnerClaimToastStyles")){
+      const toastStyle=document.createElement("style");
+      toastStyle.id="winnerClaimToastStyles";
+      toastStyle.textContent=`#winnerClaimToast{position:fixed!important;z-index:10040!important;left:auto;right:18px;bottom:18px;width:min(430px,calc(100vw - 36px));padding:15px 16px;border:2px solid #facc15;border-radius:15px;background:linear-gradient(135deg,#713f12,#422006 72%,#1c1917);color:#fff7cc;box-shadow:0 16px 42px #000c;display:flex;align-items:center;gap:12px;animation:winnerClaimToastIn .3s ease-out}#winnerClaimToast .toast-copy{flex:1;min-width:0}#winnerClaimToast strong{display:block;color:#fde68a;font-size:1rem;margin-bottom:4px}#winnerClaimToast span{display:block;line-height:1.35;font-size:.92rem}#winnerClaimToast .toast-actions{display:flex;gap:6px;flex-shrink:0}#winnerClaimToast button{border:1px solid #fde68a;border-radius:9px;padding:9px 10px;background:#facc15;color:#422006;font-weight:900;cursor:pointer}#winnerClaimToast button.toast-close{background:#ffffff18;color:#fff7cc;border-color:#ffffff55;padding:8px 10px}@keyframes winnerClaimToastIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}@media(max-width:600px){#winnerClaimToast{left:8px;right:8px;bottom:12px;width:auto;gap:8px;padding:12px}#winnerClaimToast .toast-actions{flex-direction:column}#winnerClaimToast button{padding:8px}}`;
+      document.head.append(toastStyle);
+    }
+    if(window.winnerClaimToastDismissedId!==reviewId){
+      if(!winnerToast){
+        winnerToast=document.createElement("div");
+        winnerToast.id="winnerClaimToast";
+        winnerToast.setAttribute("role","alert");
+        winnerToast.setAttribute("aria-live","assertive");
+        document.body.append(winnerToast);
+      }
+      const firstPending=resolutionClaims[0];
+      const pendingNames=resolutionClaims.slice(0,2).map(({p})=>p.name||"Jugador").join(" y ");
+      const detail=resolutionClaims.length>1
+        ? resolutionClaims.length+" solicitudes pendientes. "+pendingNames+(resolutionClaims.length>2?" y otros participantes.":".")
+        : (firstPending.p.name||"Jugador")+" completó "+(firstPending.c.mode||"una modalidad")+" y solicita revisión.";
+      winnerToast.innerHTML="";
+      const copy=document.createElement("div");copy.className="toast-copy";
+      const heading=document.createElement("strong");heading.textContent="🏆 ¡Hay un ganador por revisar!";
+      const message=document.createElement("span");message.textContent=detail;
+      copy.append(heading,message);
+      const actions=document.createElement("div");actions.className="toast-actions";
+      const view=document.createElement("button");view.type="button";view.textContent="Ver solicitud";
+      view.addEventListener("click",()=>{focusBingoClaim(firstPending.id,firstPending.i);});
+      const close=document.createElement("button");close.type="button";close.className="toast-close";close.setAttribute("aria-label","Cerrar notificación");close.textContent="✕";
+      close.addEventListener("click",()=>{window.winnerClaimToastDismissedId=reviewId;winnerToast?.remove();});
+      actions.append(view,close);winnerToast.append(copy,actions);
+    }else if(winnerToast){winnerToast.remove();}
+  }else{
+    winnerToast?.remove();
+    window.winnerClaimToastDismissedId="";
+  }
+  // Publicar el estado de revisión para que la pantalla pública y todos los jugadores
+  // sepan cuándo hay una solicitud pendiente.
   const currentReview=state.claimReview||{};
   const reviewActive=resolutionClaims.length>0;
   if(Boolean(currentReview.active)!==reviewActive||String(currentReview.id||"")!==reviewId){
