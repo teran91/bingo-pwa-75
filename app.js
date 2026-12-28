@@ -449,6 +449,26 @@ function renderClaims(){
   const noticeClaims=firstStandard?standardClaims.filter(({c})=>
     normalizeClaimMode(c.mode)===normalizeClaimMode(firstStandard.c.mode)&&Number(c.game||1)===Number(firstStandard.c.game||1)&&String(c.binguitoStageId||"")===String(firstStandard.c.binguitoStageId||"")
   ):[];
+  // Acción explícita para reunir varios reclamos de Juego Libre en la ruleta.
+  // Se filtra por modalidad y partida para no mezclar premios distintos.
+  const freeGameRouletteClaims=resolutionClaims.filter(({c})=>
+    String(c.status||"pending").trim().toLowerCase()==="pending"&&
+    normalizeClaimMode(c.mode)==="juego libre"&&
+    Number(c.game||1)===Number(state.game||1)
+  );
+  let freeGameRouletteAction=$("freeGameRouletteAction");
+  if(freeGameRouletteClaims.length>1){
+    if(!freeGameRouletteAction){
+      freeGameRouletteAction=document.createElement("div");
+      freeGameRouletteAction.id="freeGameRouletteAction";
+      freeGameRouletteAction.style.cssText="margin:0 0 12px;padding:12px;border:1px solid #a78bfa;border-radius:12px;background:linear-gradient(110deg,#312e81,#1e1b4b);color:#fff";
+      list.parentElement.insertBefore(freeGameRouletteAction,list);
+    }
+    freeGameRouletteAction.innerHTML="<b>🎯 Varios ganadores de Juego Libre</b><div style='margin:5px 0 10px'>"+freeGameRouletteClaims.length+" solicitudes pendientes para esta partida.</div><button type='button' class='purple' id='freeGameRouletteOpen'>🎡 Agregar ganadores a la ruleta</button>";
+    freeGameRouletteAction.querySelector("#freeGameRouletteOpen").onclick=()=>resolveBingoClaimsWithRoulette(freeGameRouletteClaims);
+  }else if(freeGameRouletteAction){
+    freeGameRouletteAction.remove();
+  }
   // Mantener el aviso mientras exista un reclamo de Bingo o Juego Libre pendiente.
   let bingoNotice=$("bingoWinNotice");
   if(noticeClaims.length){
