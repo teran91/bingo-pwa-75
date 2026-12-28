@@ -382,6 +382,7 @@ function renderClaims(){
   const reviewId=resolutionClaims.map(({id,c})=>id+":"+String(c.claimId||c.cardId||"")+":"+Number(c.game||1)+":"+String(c.mode||"")).sort().join("|");
   // Notificación emergente independiente para el administrador (PC y móvil).
   // Se mantiene en la capa de avisos; la ventana de revisión conserva su z-index superior.
+  const reviewActive=resolutionClaims.length>0;
   let winnerToast=document.getElementById("winnerClaimToast");
   if(reviewActive){
     if(!document.getElementById("winnerClaimToastStyles")){
@@ -422,7 +423,6 @@ function renderClaims(){
   // Publicar el estado de revisión para que la pantalla pública y todos los jugadores
   // sepan cuándo hay una solicitud pendiente.
   const currentReview=state.claimReview||{};
-  const reviewActive=resolutionClaims.length>0;
   if(Boolean(currentReview.active)!==reviewActive||String(currentReview.id||"")!==reviewId){
     const nextReview=reviewActive?{active:true,id:reviewId,count:resolutionClaims.length,mode:resolutionClaims[0].c.mode||"Bingo",updatedAt:Date.now()}:{active:false,id:"",count:0,mode:"",updatedAt:Date.now()};
     state.claimReview=nextReview;
