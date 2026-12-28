@@ -456,6 +456,21 @@ function renderClaims(){
     normalizeClaimMode(c.mode)==="juego libre"&&
     Number(c.game||1)===Number(state.game||1)
   );
+  // La notificación emergente independiente siempre está visible aunque el panel
+  // de solicitudes esté cerrado. Mostrar aquí el acceso al desempate de Juego Libre.
+  const toastActions=winnerToast?.querySelector(".toast-actions");
+  if(toastActions){
+    toastActions.querySelector("#winnerToastFreeRoulette")?.remove();
+    if(freeGameRouletteClaims.length>1){
+      const rouletteAction=document.createElement("button");
+      rouletteAction.type="button";
+      rouletteAction.id="winnerToastFreeRoulette";
+      rouletteAction.textContent="🎡 Ruleta Juego Libre";
+      rouletteAction.style.cssText="background:#7c3aed;color:#fff;border:1px solid #c4b5fd";
+      rouletteAction.addEventListener("click",()=>resolveBingoClaimsWithRoulette(freeGameRouletteClaims));
+      toastActions.append(rouletteAction);
+    }
+  }
   let freeGameRouletteAction=$("freeGameRouletteAction");
   if(freeGameRouletteClaims.length>1){
     if(!freeGameRouletteAction){
