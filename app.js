@@ -451,12 +451,13 @@ function renderClaims(){
   ):[];
   // Acción explícita para reunir varios reclamos de Juego Libre en la ruleta.
   // Se filtra por modalidad y partida para no mezclar premios distintos.
+  // Usar los mismos criterios visuales de pendientes: cualquier reclamo no
+  // aprobado ni rechazado sigue requiriendo revisión, aunque su estado tenga
+  // una variante de texto. La modalidad se normaliza para tolerar diferencias.
   const pendingFreeGameClaims=resolutionClaims.filter(({c})=>
-    String(c.status||"pending").trim().toLowerCase()==="pending"&&
-    normalizeClaimMode(c.mode)==="juego libre"
+    normalizeClaimMode(c.mode).includes("juego libre")
   );
-  // Agrupar por número de partida tomado de cada reclamo, no del estado global
-  // del panel: este puede actualizarse antes/después que los reclamos de Firebase.
+  // Agrupar primero por partida para no mezclar rondas distintas.
   const freeGameClaimsByGame=new Map();
   pendingFreeGameClaims.forEach(entry=>{
     const game=Number(entry.c.game||1);
@@ -464,9 +465,12 @@ function renderClaims(){
     freeGameClaimsByGame.get(game).push(entry);
   });
   const currentFreeGameGroup=freeGameClaimsByGame.get(Number(state.game||1))||[];
+  const sameGameGroup=[...freeGameClaimsByGame.values()].find(group=>group.length>1)||[];
+  // Respaldo: si los reclamos llegaron con números de partida inconsistentes,
+  // permitir el desempate cuando hay varios reclamos pendientes de Juego Libre.
   const freeGameRouletteClaims=currentFreeGameGroup.length>1
     ?currentFreeGameGroup
-    :([...freeGameClaimsByGame.values()].find(group=>group.length>1)||[]);
+    :(sameGameGroup.length>1?sameGameGroup:(pendingFreeGameClaims.length>1?pendingFreeGameClaims:[]));
   // Mantener el aviso mientras exista un reclamo de Bingo o Juego Libre pendiente.
   let bingoNotice=$("bingoWinNotice");
   if(noticeClaims.length){
