@@ -454,7 +454,11 @@ function renderClaims(){
   // Usar los mismos criterios visuales de pendientes: cualquier reclamo no
   // aprobado ni rechazado sigue requiriendo revisión, aunque su estado tenga
   // una variante de texto. La modalidad se normaliza para tolerar diferencias.
-  const pendingFreeGameClaims=resolutionClaims.filter(({c})=>
+  // Para la ruleta, usar el mismo criterio que la etiqueta visible:
+  // solo los estados exactos approved/rejected dejan de mostrarse como pendientes.
+  // Así no se descartan reclamos que el panel todavía presenta como "Pendiente".
+  const pendingFreeGameClaims=entries.filter(({c})=>
+    c.status!=="approved"&&c.status!=="rejected"&&
     normalizeClaimMode(c.mode).includes("juego libre")
   );
   // Agrupar primero por partida para no mezclar rondas distintas.
