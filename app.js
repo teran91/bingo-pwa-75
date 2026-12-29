@@ -511,24 +511,6 @@ function renderClaims(){
 
   if(!entries.length){list.innerHTML='<p class="muted">Aún no hay solicitudes.</p>';return;}
   list.innerHTML="";
-  if(freeGameRouletteClaims.length>1){
-    const rouletteNotice=document.createElement("div");
-    rouletteNotice.id="freeGameRouletteAction";
-    rouletteNotice.className="notice";
-    rouletteNotice.style.cssText="margin:0 0 12px;padding:12px;border:1px solid #a78bfa;border-radius:12px;background:linear-gradient(110deg,#312e81,#1e1b4b);color:#fff";
-    const rouletteTitle=document.createElement("b");
-    rouletteTitle.textContent="🎯 Varios ganadores de Juego Libre";
-    const rouletteDetail=document.createElement("div");
-    rouletteDetail.style.margin="5px 0 10px";
-    rouletteDetail.textContent=freeGameRouletteClaims.length+" solicitudes pendientes para esta partida.";
-    const rouletteButton=document.createElement("button");
-    rouletteButton.type="button";
-    rouletteButton.className="purple";
-    rouletteButton.textContent="🎡 Agregar ganadores a la ruleta";
-    rouletteButton.addEventListener("click",()=>resolveBingoClaimsWithRoulette(freeGameRouletteClaims));
-    rouletteNotice.append(rouletteTitle,rouletteDetail,rouletteButton);
-    list.append(rouletteNotice);
-  }
   entries.forEach(({id,p,c,i})=>{
     const row=document.createElement("div");row.className="item";row.id=`claim-${id}-${i}`;
     const isFullCard=c.mode==="Cartón Lleno (Bingo)";
@@ -550,6 +532,26 @@ function renderClaims(){
     }
     row.append(left,right);list.append(row);
   });
+  // Insertar la acción después de dibujar todas las solicitudes para evitar
+  // que cualquier render posterior de las filas la reemplace.
+  if(freeGameRouletteClaims.length>1){
+    const rouletteNotice=document.createElement("div");
+    rouletteNotice.id="freeGameRouletteAction";
+    rouletteNotice.className="notice";
+    rouletteNotice.style.cssText="display:block!important;visibility:visible!important;position:relative;z-index:5;margin:12px 0;padding:14px;border:2px solid #a78bfa;border-radius:12px;background:linear-gradient(110deg,#312e81,#1e1b4b);color:#fff";
+    const rouletteTitle=document.createElement("b");
+    rouletteTitle.textContent="🎯 Varios ganadores de Juego Libre";
+    const rouletteDetail=document.createElement("div");
+    rouletteDetail.style.margin="5px 0 10px";
+    rouletteDetail.textContent=freeGameRouletteClaims.length+" solicitudes pendientes para esta partida.";
+    const rouletteButton=document.createElement("button");
+    rouletteButton.type="button";
+    rouletteButton.className="purple";
+    rouletteButton.textContent="🎡 Agregar ganadores a la ruleta";
+    rouletteButton.addEventListener("click",()=>resolveBingoClaimsWithRoulette(freeGameRouletteClaims));
+    rouletteNotice.append(rouletteTitle,rouletteDetail,rouletteButton);
+    list.append(rouletteNotice);
+  }
 }
 function setBinguitoPanelVisibility(show,animate=true){
  const panel=$("binguitoPanel"),button=$("toggleBinguitoPanel");if(!panel||!button)return;
