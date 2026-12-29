@@ -476,6 +476,11 @@ function renderClaims(){
   const freeGameRouletteClaims=currentFreeGameGroup.length>1
     ?currentFreeGameGroup
     :(sameGameGroup.length>1?sameGameGroup:(pendingFreeGameClaims.length>1?pendingFreeGameClaims:[]));
+  // Reunir exclusivamente los reclamos de la etapa activa de Binguito y la partida actual.
+  const activeBinguitoStage=(state.binguitos?.patterns||[])[Number(state.binguitos?.currentIndex)||0];
+  const binguitoRouletteClaims=state.binguitos?.enabled&&state.binguitos?.status==="active"&&activeBinguitoStage
+    ?entries.filter(({c})=>c.status==="pending"&&c.mode===activeBinguitoStage.mode&&(!c.binguitoStageId||c.binguitoStageId===activeBinguitoStage.id)&&Number(c.game||1)===Number(state.game||1))
+    :[];
   // Mantener el aviso mientras exista un reclamo de Bingo o Juego Libre pendiente.
   let bingoNotice=$("bingoWinNotice");
   if(noticeClaims.length){
@@ -516,10 +521,11 @@ function renderClaims(){
     const row=document.createElement("div");row.className="item";row.id=`claim-${id}-${i}`;
     const isFullCard=c.mode==="Cartón Lleno (Bingo)";
     const isFreeGame=c.mode==="Juego Libre";
+    const isBinguito=!!c.binguitoStageId||(state.binguitos?.patterns||[]).some(pattern=>pattern.mode===c.mode);
     const left=document.createElement("div");
     left.innerHTML=`<b>${escapeHtml(p.name||"Jugador")}</b><div class="muted">Cartón ${escapeHtml(c.cardId||"")} · ${escapeHtml(c.mode||"")} · Juego #${Number(c.game||1)}</div>${c.automatic?'<div class="muted">Detección automática</div>':""}${isFullCard&&c.continuedAt?'<div class="muted">El sorteo continúa · solicitud pendiente</div>':""}`;
     const right=document.createElement("div");right.className="actions";
-    if(isFullCard||isFreeGame){const viewCard=document.createElement("button");viewCard.type="button";viewCard.className="blue";viewCard.textContent="👁 Ver cartón";viewCard.onclick=()=>showClaimCard(id,c.cardId,c);right.append(viewCard);}
+    if(isFullCard||isFreeGame||isBinguito){const viewCard=document.createElement("button");viewCard.type="button";viewCard.className="blue";viewCard.textContent="👁 Ver cartón";viewCard.onclick=()=>showClaimCard(id,c.cardId,c);right.append(viewCard);}
     const tag=document.createElement("span");tag.className="tag "+(c.status==="approved"?"ok":c.status==="rejected"?"rejected":"");tag.textContent=c.status==="approved"?"Validado":c.status==="rejected"?"Rechazado":isFullCard&&c.continuedAt?"Sorteo continúa":"Pendiente";right.append(tag);
     const activeBinguito=state.binguitos?.enabled&&["active","between"].includes(state.binguitos?.status)&&c.mode===state.mode&&Number(c.game||1)===Number(state.game||1);
     if(c.status==="pending"&&!activeBinguito){
@@ -550,6 +556,24 @@ function renderClaims(){
     rouletteButton.className="purple";
     rouletteButton.textContent="🎡 Agregar ganadores a la ruleta";
     rouletteButton.addEventListener("click",()=>resolveBingoClaimsWithRoulette(freeGameRouletteClaims));
+    rouletteNotice.append(rouletteTitle,rouletteDetail,rouletteButton);
+    list.append(rouletteNotice);
+  }
+  if(binguitoRouletteClaims.length>1){
+    const rouletteNotice=document.createElement("div");
+    rouletteNotice.id="binguitoRouletteAction";
+    rouletteNotice.className="notice";
+    rouletteNotice.style.cssText="display:block!important;visibility:visible!important;position:relative;z-index:5;margin:12px 0;padding:14px;border:2px solid #a78bfa;border-radius:12px;background:linear-gradient(110deg,#312e81,#1e1b4b);color:#fff";
+    const rouletteTitle=document.createElement("b");
+    rouletteTitle.textContent="🎯 Varios ganadores de Binguito";
+    const rouletteDetail=document.createElement("div");
+    rouletteDetail.style.margin="5px 0 10px";
+    rouletteDetail.textContent=binguitoRouletteClaims.length+" solicitudes pendientes para "+(activeBinguitoStage.mode||"esta etapa")+" en la partida actual.";
+    const rouletteButton=document.createElement("button");
+    rouletteButton.type="button";
+    rouletteButton.className="purple";
+    rouletteButton.textContent="🎡 Agregar ganadores a la ruleta";
+    rouletteButton.addEventListener("click",()=>resolveBingoClaimsWithRoulette(binguitoRouletteClaims));
     rouletteNotice.append(rouletteTitle,rouletteDetail,rouletteButton);
     list.append(rouletteNotice);
   }
