@@ -369,7 +369,7 @@ function renderClaims(){
     notice.querySelector("#resolveBinguitoNotice").onclick=()=>{focusClaimsSection();setTimeout(()=>resolveBinguitoClaims(),160);};
   }else if(notice){notice.remove();}
 
-  const normalizeClaimMode=value=>String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").trim().toLowerCase();
+  const normalizeClaimMode=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
   const resolutionClaims=entries.filter(({c})=>{
     const status=String(c.status||"pending").trim().toLowerCase();
     // Toda solicitud que no esté aprobada o rechazada requiere atención, sin depender del texto de la modalidad.
