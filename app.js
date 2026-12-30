@@ -827,6 +827,31 @@ async function createManualRoom(){
   if(!/^[A-Z0-9]{4,8}$/.test(code)){statusHome("El código debe tener entre 4 y 8 caracteres y contener solo letras y números.");field?.focus();return;}
   await createRoomWithCode(code);
 }
+
+let visualBingoTimer=null;
+function closeVisualBingo(){
+ if(visualBingoTimer){clearTimeout(visualBingoTimer);visualBingoTimer=null;}
+ $("visualBingoModal")?.classList.remove("open");
+}
+function startVisualBingo(){
+ if(visualBingoTimer){clearTimeout(visualBingoTimer);visualBingoTimer=null;}
+ const status=$("visualBingoStatus"),result=$("visualBingoResult"),number=$("visualBingoNumber");
+ if(!status||!result||!number)return;
+ result.classList.remove("show");number.textContent="--";
+ status.textContent="Las bolitas están girando… espera 8 segundos.";
+ visualBingoTimer=setTimeout(()=>{
+   const picked=Math.floor(Math.random()*75)+1;
+   number.textContent=String(picked);
+   status.textContent="La bolita seleccionada al azar es:";
+   result.classList.add("show");
+   visualBingoTimer=null;
+ },8000);
+}
+function openVisualBingo(){
+ const modal=$("visualBingoModal");if(!modal)return;
+ modal.classList.add("open");startVisualBingo();
+}
+
 async function openAdmin(){
   isAdmin=true;show("admin");$("adminRoomLabel").textContent=currentRoom;drawBoard();
   const snap=await get(roomRef(currentRoom,"meta"));
@@ -963,6 +988,10 @@ async function openAdmin(){
   $("rouletteClear").onclick=()=>{if(rouletteBusy)return;rouletteNames=[];rouletteBinguitoCandidates=null;renderRoulette();};
   $("mode").value=state.mode||"Cartón Lleno (Bingo)";
   $("mode").onchange=()=>update(roomRef(currentRoom,"state"),{mode:$("mode").value,updatedAt:Date.now()});
+  $("openVisualBingo")?.addEventListener("click",openVisualBingo);
+  $("closeVisualBingo")?.addEventListener("click",closeVisualBingo);
+  $("repeatVisualBingo")?.addEventListener("click",startVisualBingo);
+  $("visualBingoModal")?.addEventListener("click",event=>{if(event.target===$("visualBingoModal"))closeVisualBingo();});
   $("toggleBinguitoPanel").onclick=()=>{
     const panel=$("binguitoPanel"),opening=panel.style.display==="none";
     setBinguitoPanelVisibility(opening,true);
