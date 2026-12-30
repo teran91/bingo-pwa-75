@@ -836,9 +836,9 @@ function closeVisualBingo(){
 }
 function startVisualBingo(){
  if(visualBingoTimer){clearTimeout(visualBingoTimer);visualBingoTimer=null;}
- const status=$("visualBingoStatus"),result=$("visualBingoResult"),number=$("visualBingoNumber");
+ const status=$("visualBingoStatus"),result=$("visualBingoResult"),number=$("visualBingoNumber"),stage=$("visualBingoModal")?.querySelector(".visual-stage");
  if(!status||!result||!number)return;
- result.classList.remove("show");number.textContent="--";
+ result.classList.remove("show");stage?.classList.remove("finished");number.textContent="--";
  status.textContent="Las bolitas están girando… espera 8 segundos.";
  const eventId=String(Date.now())+"-"+Math.random().toString(36).slice(2,8),startedAt=Date.now();
  if(currentRoom&&isAdmin)set(roomRef(currentRoom,"state/visualBingo"),{id:eventId,at:startedAt,visible:true}).catch(error=>console.warn("No se pudo mostrar la animación en TV:",error));
@@ -846,7 +846,7 @@ function startVisualBingo(){
    const picked=Math.floor(Math.random()*75)+1;
    number.textContent=String(picked);
    status.textContent="La bolita seleccionada al azar es:";
-   result.classList.add("show");
+   result.classList.add("show");stage?.classList.add("finished");
    if(currentRoom&&isAdmin)set(roomRef(currentRoom,"state/visualBingo"),{id:eventId,at:startedAt,visible:true,number:picked}).catch(error=>console.warn("No se pudo enviar el número a TV:",error));
    visualBingoTimer=null;
  },8000);
