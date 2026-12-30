@@ -2,9 +2,14 @@ name: Actualizar versión de Bingo 75
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - "version.js"
-      - "sw.js"
+    paths:
+      - "**.html"
+      - "**.js"
+      - "**.css"
+      - "**.webmanifest"
+      - "**.svg"
+      - "!version.js"
+      - "!sw.js"
   workflow_dispatch:
 permissions:
   contents: write
