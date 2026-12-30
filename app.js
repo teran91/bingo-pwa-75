@@ -158,6 +158,7 @@ function renderAdmin(){
   renderWinners();
   renderGameResults();
   renderParticipantAssignments();
+  renderDeliveredCards();
   renderBinguitoPanel();
   renderFreeGamePanel();
   renderRouletteClaimOptions();
@@ -181,6 +182,74 @@ function updateAdminListLimit(list){
   });
   list.append(toggle);
 }
+
+function renderDeliveredCards(){
+  const list=$("deliveredCardsList");
+  if(!list)return;
+  const entries=Object.entries(players).filter(([,player])=>Array.isArray(player.cards)&&player.cards.length);
+  if(!entries.length){list.innerHTML='<p class="muted">Todavía no hay cartones entregados.</p>';return;}
+  list.innerHTML="";
+  entries.forEach(([playerId,player])=>{
+    const row=document.createElement("div");row.className="item";
+    const left=document.createElement("div");
+    left.innerHTML='<b>'+escapeHtml(player.name||"Jugador")+'</b><div class="muted">'+player.cards.length+' cartón(es) entregado(s)</div>';
+    const view=document.createElement("button");view.type="button";view.className="blue";view.textContent="Ver cartones";
+    view.addEventListener("click",()=>showDeliveredPlayerCards(playerId));
+    row.append(left,view);list.append(row);
+  });
+}
+function showDeliveredPlayerCards(playerId){
+  const player=players[playerId];
+  const cards=Array.isArray(player?.cards)?player.cards:[];
+  if(!cards.length){alert("Este jugador no tiene cartones asignados.");return;}
+  let modal=document.getElementById("deliveredCardsModal");
+  if(!modal){
+    const style=document.createElement("style");
+    style.id="deliveredCardsModalStyles";
+    style.textContent=`
+      #deliveredCardsModal{position:fixed;inset:0;z-index:20001;display:none;align-items:center;justify-content:center;padding:12px;background:#020817eF;backdrop-filter:blur(8px)}
+      #deliveredCardsModal.show{display:flex}
+      #deliveredCardsModal .delivered-wrap{width:min(760px,100%);max-height:94vh;overflow:auto;padding:clamp(14px,3vw,24px);border:2px solid #60a5fa;border-radius:20px;background:linear-gradient(145deg,#102b4a,#071426 75%);color:#f8fafc;box-shadow:0 20px 70px #000c}
+      #deliveredCardsModal .delivered-top{display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:0;background:#102b4a;padding-bottom:12px;z-index:1}
+      #deliveredCardsModal h2{margin:0;color:#bfdbfe;font-size:clamp(1.1rem,4vw,1.45rem)}
+      #deliveredCardsModal .delivered-card{padding:12px;margin:12px 0;border:1px solid #365575;border-radius:14px;background:#0b1c32}
+      #deliveredCardsModal .delivered-card-title{font-weight:900;color:#fde68a;margin-bottom:9px}
+      #deliveredCardsModal .delivered-head,#deliveredCardsModal .delivered-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+      #deliveredCardsModal .delivered-head span{display:grid;place-items:center;padding:5px 2px;border-radius:7px;background:#1d4ed8;color:white;font-weight:900}
+      #deliveredCardsModal .delivered-grid{margin-top:5px}
+      #deliveredCardsModal .delivered-cell{aspect-ratio:1;display:grid;place-items:center;border-radius:7px;background:#e2e8f0;color:#0f172a;font-weight:900;font-size:clamp(.85rem,3.5vw,1.15rem)}
+      #deliveredCardsModal .delivered-cell.free{background:#1d4ed8;color:white;border:1px solid #facc15;font-size:clamp(.55rem,2.4vw,.75rem)}
+      @media(max-width:420px){#deliveredCardsModal{padding:6px}#deliveredCardsModal .delivered-wrap{padding:10px}#deliveredCardsModal .delivered-card{padding:8px}#deliveredCardsModal .delivered-head,#deliveredCardsModal .delivered-grid{gap:3px}}
+    `;
+    document.head.append(style);
+    modal=document.createElement("div");
+    modal.id="deliveredCardsModal";
+    modal.setAttribute("role","dialog");
+    modal.setAttribute("aria-modal","true");
+    modal.innerHTML='<div class="delivered-wrap"><div class="delivered-top"><h2 id="deliveredCardsTitle"></h2><button type="button" class="danger" id="deliveredCardsClose">✕ Cerrar</button></div><div id="deliveredCardsContent"></div></div>';
+    document.body.append(modal);
+    const close=()=>modal.classList.remove("show");
+    modal.querySelector("#deliveredCardsClose").addEventListener("click",close);
+    modal.addEventListener("click",event=>{if(event.target===modal)close();});
+    document.addEventListener("keydown",event=>{if(event.key==="Escape"&&modal.classList.contains("show"))close();});
+  }
+  modal.querySelector("#deliveredCardsTitle").textContent="Cartones de "+(player.name||"Jugador")+" · "+cards.length;
+  const content=modal.querySelector("#deliveredCardsContent");
+  content.innerHTML="";
+  cards.forEach((card,index)=>{
+    const section=document.createElement("section");section.className="delivered-card";
+    const heading=document.createElement("div");heading.className="delivered-card-title";heading.textContent="Cartón "+(card.id??(index+1));
+    section.append(heading);
+    if(!Array.isArray(card.numbers)){const note=document.createElement("p");note.className="muted";note.textContent="No se pudo leer la numeración de este cartón.";section.append(note);content.append(section);return;}
+    const head=document.createElement("div");head.className="delivered-head";
+    ["B","I","N","G","O"].forEach(letter=>{const cell=document.createElement("span");cell.textContent=letter;head.append(cell);});
+    const grid=document.createElement("div");grid.className="delivered-grid";
+    card.numbers.forEach(row=>row.forEach(number=>{const cell=document.createElement("div");cell.className="delivered-cell"+(Number(number)===0?" free":"");cell.textContent=Number(number)===0?"LIBRE":String(number);grid.append(cell);}));
+    section.append(head,grid);content.append(section);
+  });
+  modal.classList.add("show");
+}
+
 function renderParticipantAssignments(){
   const list=$("participantAssignments");
   const entries=Object.entries(players);
